@@ -64,6 +64,33 @@ type servicio struct {
 	inicio       time.Time
 
 	hub *hub
+
+	// Observabilidad para el panel de administración (ver operacion.go).
+	logs      *bitacora
+	cpu       *muestreadorCPU
+	hist      *historialEntrenamiento
+	benchmark any
+}
+
+// origenCORS es el único origen externo al que se permite llamar a la API
+// desde un navegador. Vacío por omisión: la SPA se sirve desde el mismo
+// origen a través de nginx, de modo que no necesita CORS. Solo se habilita
+// con la variable CORS_ORIGEN para escenarios de desarrollo concretos.
+var origenCORS = ""
+
+// tokenDePeticion extrae el JWT de la cabecera Authorization o, en el caso
+// del WebSocket, del subprotocolo "jwt, <token>": el navegador no permite
+// añadir cabeceras a un WebSocket, y el subprotocolo evita poner el token
+// en la URL, donde quedaría registrado en los logs del proxy.
+func tokenDePeticion(r *http.Request) string {
+	if cab := r.Header.Get("Authorization"); strings.HasPrefix(cab, "Bearer ") {
+		return strings.TrimPrefix(cab, "Bearer ")
+	}
+	partes := strings.Split(r.Header.Get("Sec-WebSocket-Protocol"), ",")
+	if len(partes) == 2 && strings.TrimSpace(partes[0]) == "jwt" {
+		return strings.TrimSpace(partes[1])
+	}
+	return ""
 }
 
 // ---------------------------------------------------------------------------
@@ -142,6 +169,7 @@ func (s *servicio) requiereAuth(siguiente func(http.ResponseWriter, *http.Reques
 		}
 		usuario, rol, ok := s.validarJWT(strings.TrimPrefix(cab, "Bearer "))
 		if !ok {
+			s.logs.registrar("AVISO", "token rechazado en %s desde %s", r.URL.Path, r.RemoteAddr)
 			responder(w, http.StatusUnauthorized, map[string]string{
 				"error": "token inválido o expirado",
 			})
@@ -316,6 +344,9 @@ func (s *servicio) manejarPrediccion(w http.ResponseWriter, r *http.Request, usu
 			Int("marca_tiempo", time.Now().Unix())
 		s.mongo.Insertar("predicciones", *doc)
 
+		s.logs.registrar("INFO", "predicción %s (p=%.3f) para %s, %d años, usuario %s",
+			riesgo, p, req.Departamento, req.Edad, usuario)
+
 		s.hub.difundir(map[string]any{
 			"tipo":         "prediccion",
 			"probabilidad": resp.Probabilidad,
@@ -367,6 +398,8 @@ func (s *servicio) manejarLote(w http.ResponseWriter, r *http.Request, usuario, 
 
 	ms := float64(time.Since(t0).Microseconds()) / 1000.0
 	s.registrarLatencia(ms)
+	s.logs.registrar("INFO", "lote de %d perfiles resuelto en %.2f ms (usuario %s)",
+		len(resultados), ms, usuario)
 	responder(w, http.StatusOK, map[string]any{
 		"total":             len(resultados),
 		"latencia_ms":       ms,
@@ -433,7 +466,7 @@ func (s *servicio) manejarMetricas(w http.ResponseWriter, r *http.Request, usuar
 		guardadas, _ = s.mongo.Contar("predicciones")
 	}
 
-	responder(w, http.StatusOK, map[string]any{
+	salida := map[string]any{
 		"servicio": map[string]any{
 			"activo_desde":      s.inicio.Format(time.RFC3339),
 			"tiempo_activo_seg": int64(time.Since(s.inicio).Seconds()),
@@ -460,13 +493,21 @@ func (s *servicio) manejarMetricas(w http.ResponseWriter, r *http.Request, usuar
 		"mongodb": map[string]any{
 			"activo": s.mongo.Activo(), "predicciones_guardadas": guardadas,
 		},
-	})
+		"sistema": s.estadoSistema(),
+		"cluster": s.hist.infoCluster(),
+	}
+	// Los logs pueden contener datos de uso de otros usuarios: solo se
+	// entregan al rol administrador.
+	if rol == "administrador" {
+		salida["logs"] = s.logs.ultimas(50)
+	}
+	responder(w, http.StatusOK, salida)
 }
 
 func (s *servicio) manejarSalud(w http.ResponseWriter, r *http.Request) {
 	responder(w, http.StatusOK, map[string]any{
 		"estado":  "operativo",
-		"version": "1.0.0-pc4",
+		"version": "1.1.0-tb2",
 		"componentes": map[string]bool{
 			"modelo":  len(s.pesos) == modelo.NumFeatures,
 			"mongodb": s.mongo.Activo(),
@@ -487,11 +528,13 @@ func (s *servicio) manejarLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	u, ok := usuariosDemo[c.Usuario]
 	if !ok || u.Clave != c.Contrasena {
+		s.logs.registrar("AVISO", "inicio de sesión fallido para %q desde %s", c.Usuario, r.RemoteAddr)
 		responder(w, http.StatusUnauthorized, map[string]string{
 			"error": "usuario o contraseña incorrectos",
 		})
 		return
 	}
+	s.logs.registrar("INFO", "inicio de sesión de %s (%s)", c.Usuario, u.Rol)
 	responder(w, http.StatusOK, map[string]any{
 		"token":      s.firmarJWT(c.Usuario, u.Rol),
 		"usuario":    c.Usuario,
@@ -562,6 +605,18 @@ func (s *servicio) manejarWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// El canal difunde predicciones, así que exige el mismo JWT que los
+	// endpoints REST. Se valida antes de promover la conexión.
+	usuario, _, autorizado := s.validarJWT(tokenDePeticion(r))
+	if !autorizado {
+		s.logs.registrar("AVISO", "WebSocket rechazado sin token válido desde %s", r.RemoteAddr)
+		responder(w, http.StatusUnauthorized, map[string]string{
+			"error": "se requiere un JWT válido en el subprotocolo: jwt, <token>",
+		})
+		return
+	}
+	viaSubprotocolo := strings.HasPrefix(strings.TrimSpace(r.Header.Get("Sec-WebSocket-Protocol")), "jwt")
+
 	hj, ok := w.(http.Hijacker)
 	if !ok {
 		responder(w, http.StatusInternalServerError, map[string]string{
@@ -580,13 +635,23 @@ func (s *servicio) manejarWS(w http.ResponseWriter, r *http.Request) {
 	h.Write([]byte(clave + guidWS))
 	aceptar := base64.StdEncoding.EncodeToString(h.Sum(nil))
 
+	protocolo := ""
+	if viaSubprotocolo {
+		// RFC 6455: el servidor debe confirmar el subprotocolo elegido.
+		protocolo = "Sec-WebSocket-Protocol: jwt\r\n"
+	}
 	fmt.Fprintf(bufrw, "HTTP/1.1 101 Switching Protocols\r\n"+
 		"Upgrade: websocket\r\nConnection: Upgrade\r\n"+
-		"Sec-WebSocket-Accept: %s\r\n\r\n", aceptar)
+		"Sec-WebSocket-Accept: %s\r\n%s\r\n", aceptar, protocolo)
 	bufrw.Flush()
 
 	canal := s.hub.registrar()
-	defer s.hub.quitar(canal)
+	s.logs.registrar("INFO", "cliente WebSocket conectado (%s); clientes activos: %d",
+		usuario, s.hub.cantidad())
+	defer func() {
+		s.hub.quitar(canal)
+		s.logs.registrar("INFO", "cliente WebSocket desconectado (%s)", usuario)
+	}()
 
 	// Mensaje inicial con el estado del servicio.
 	media, _, p95, _, _ := s.resumenLatencia()
@@ -657,9 +722,7 @@ func escribirTramaWS(conn interface{ Write([]byte) (int, error) }, datos []byte)
 
 func responder(w http.ResponseWriter, codigo int, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
-	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+	cabecerasCORS(w)
 	w.WriteHeader(codigo)
 	json.NewEncoder(w).Encode(v)
 }
@@ -672,12 +735,24 @@ func redondear(v float64, d int) float64 {
 	return float64(int64(v*p+0.5)) / p
 }
 
+// cabecerasCORS solo emite cabeceras CORS si se configuró un origen
+// explícito. En la PC4 se respondía con "*", lo que permitía a cualquier
+// página de terceros llamar a la API; desde el TB2 la SPA comparte origen
+// con la API a través de nginx y no las necesita.
+func cabecerasCORS(w http.ResponseWriter) {
+	if origenCORS == "" {
+		return
+	}
+	w.Header().Set("Access-Control-Allow-Origin", origenCORS)
+	w.Header().Set("Vary", "Origin")
+	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+}
+
 func conCORS(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodOptions {
-			w.Header().Set("Access-Control-Allow-Origin", "*")
-			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
-			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+			cabecerasCORS(w)
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
@@ -705,6 +780,10 @@ func main() {
 	if v := os.Getenv("MODELO_RUTA"); v != "" {
 		*rutaModelo = v
 	}
+	if v := os.Getenv("JWT_SECRETO"); v != "" {
+		*secreto = v
+	}
+	origenCORS = os.Getenv("CORS_ORIGEN")
 
 	b, err := os.ReadFile(*rutaModelo)
 	if err != nil {
@@ -716,6 +795,10 @@ func main() {
 	}
 	if err := json.Unmarshal(b, &entrenado); err != nil {
 		log.Fatalf("modelo inválido: %v", err)
+	}
+	var hist historialEntrenamiento
+	if err := json.Unmarshal(b, &hist); err != nil {
+		log.Fatalf("historial de entrenamiento inválido: %v", err)
 	}
 	if len(entrenado.Pesos) != modelo.NumFeatures {
 		log.Fatalf("el modelo tiene %d pesos y se esperaban %d",
@@ -730,7 +813,13 @@ func main() {
 		secretoJWT: []byte(*secreto),
 		inicio:     time.Now(),
 		hub:        nuevoHub(),
+		logs:       nuevaBitacora(200),
+		cpu:        nuevoMuestreadorCPU(2 * time.Second),
+		hist:       &hist,
+		benchmark:  leerBenchmark(*rutaModelo),
 	}
+	s.logs.registrar("INFO", "API iniciada: modelo de %d características, clúster de %d nodos",
+		len(entrenado.Pesos), hist.Nodos)
 	defer s.mongo.Cerrar()
 	defer s.redis.Cerrar()
 
@@ -740,10 +829,10 @@ func main() {
 	mux.HandleFunc("/api/predecir", s.requiereAuth(s.manejarPrediccion))
 	mux.HandleFunc("/api/predecir/lote", s.requiereAuth(s.manejarLote))
 	mux.HandleFunc("/api/metricas", s.requiereAuth(s.manejarMetricas))
+	mux.HandleFunc("/api/entrenamiento", s.requiereAuth(s.manejarEntrenamiento))
 	mux.HandleFunc("/ws", s.manejarWS)
 	mux.HandleFunc("/swagger.json", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Access-Control-Allow-Origin", "*")
 		w.Write([]byte(especificacionOpenAPI))
 	})
 	mux.HandleFunc("/swagger", func(w http.ResponseWriter, r *http.Request) {

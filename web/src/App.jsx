@@ -3,11 +3,13 @@ import { api, borrarSesion, conectarWS, leerSesion } from './api.js'
 import Acceso from './componentes/Acceso.jsx'
 import FlujoVivo from './componentes/FlujoVivo.jsx'
 import Impacto from './componentes/Impacto.jsx'
+import Entrenamiento from './componentes/Entrenamiento.jsx'
 import PanelAdmin from './componentes/PanelAdmin.jsx'
 import Prediccion from './componentes/Prediccion.jsx'
 
 const PESTANAS = [
   { id: 'prediccion', etiqueta: 'Predicción' },
+  { id: 'entrenamiento', etiqueta: 'Entrenamiento y simulación' },
   { id: 'panel', etiqueta: 'Panel' },
   { id: 'impacto', etiqueta: 'Impacto social' },
 ]
@@ -63,6 +65,7 @@ export default function App() {
     if (!sesion) return
 
     const cerrar = conectarWS({
+      token: sesion.token,
       alEstado: setConectado,
       alMensaje: (msg) => {
         if (msg.tipo === 'prediccion') {
@@ -136,6 +139,8 @@ export default function App() {
         {pestana === 'panel' && (
           <PanelAdmin metricas={metricas} conectado={conectado} />
         )}
+
+        {pestana === 'entrenamiento' && <Entrenamiento token={sesion.token} />}
 
         {pestana === 'impacto' && <Impacto />}
       </main>

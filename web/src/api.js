@@ -96,6 +96,8 @@ export const api = {
     pedir('/api/predecir/lote', { metodo: 'POST', cuerpo: perfiles, token }),
 
   metricas: (token) => pedir('/api/metricas', { token }),
+
+  entrenamiento: (token) => pedir('/api/entrenamiento', { token }),
 }
 
 /**
@@ -105,7 +107,7 @@ export const api = {
  * reintenta con una espera creciente, de modo que un reinicio de la API
  * no deja el panel mudo para siempre.
  */
-export function conectarWS({ alMensaje, alEstado }) {
+export function conectarWS({ token, alMensaje, alEstado }) {
   let socket = null
   let temporizador = null
   let intentos = 0
@@ -119,7 +121,10 @@ export function conectarWS({ alMensaje, alEstado }) {
       : `${esquema}://${location.host}/ws`
 
     try {
-      socket = new WebSocket(destino)
+      // El navegador no permite cabeceras en un WebSocket: el JWT viaja
+      // como subprotocolo y el servidor responde confirmando 'jwt'. Así el
+      // token no aparece en la URL ni en los logs del proxy.
+      socket = new WebSocket(destino, ['jwt', token])
     } catch {
       programarReintento()
       return
