@@ -1,0 +1,19 @@
+# Dependencias y artefactos de construccion
+web/node_modules
+web/dist
+node_modules
+bin
+
+# Datos pesados: el dataset no entra en la imagen
+data/raw
+data/processed
+*.csv
+*.7z
+*.zip
+
+# Control de versiones y documentos
+.git
+*.docx
+~$*
+~WRL*.tmp
+__pycache__
