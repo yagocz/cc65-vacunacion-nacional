@@ -136,8 +136,10 @@ def bloque_tb2():
         "y los envía al endpoint de lote, que los evalúa en paralelo con una goroutine por "
         "perfil. El resultado responde la pregunta operativa de una campaña: cuál es la "
         "deserción media esperada, cuántas personas desertarían y cuántas deben priorizarse por "
-        "estar en riesgo alto. En la captura, dos mil perfiles se evaluaron en 5.4 "
-        "milisegundos, 2.7 microsegundos por perfil.")
+        "estar en riesgo alto. Sobre diez corridas de dos mil perfiles, la mediana fue de "
+        "7.54 milisegundos —3.8 microsegundos por perfil— con un rango de 4.25 a 22.86 "
+        "milisegundos: la dispersión procede de la recolección de basura de Go y de la "
+        "contención con las demás peticiones, no del tamaño del lote.")
     figura(doc, "21_spa_entrenamiento.png",
            "Figura 12. Resultados del entrenamiento distribuido y simulación de una población "
            "configurada desde la interfaz.")
@@ -340,19 +342,28 @@ def bloque_tb2():
 
     h(doc, "15. VIDEO DE PRESENTACIÓN", 1)
     parr(doc,
-        "El video de presentación recorre la solución de extremo a extremo en un máximo de "
-        "seis minutos, con la participación de los tres integrantes. Su guion sigue el "
-        "recorrido natural del sistema: el problema y el dataset, la carga concurrente y el "
-        "entrenamiento distribuido, la API y las bases de datos, la interfaz en "
-        "funcionamiento y la respuesta a la pregunta de impacto social.")
+        "El video de presentación recorre la solución de extremo a extremo con la "
+        "participación de los tres integrantes, dentro del máximo de seis minutos que "
+        "fija el enunciado. Su guion sigue el recorrido natural del sistema: el problema "
+        "y el dataset, la carga concurrente y el entrenamiento distribuido, la API y las "
+        "bases de datos, la interfaz en funcionamiento y la respuesta a la pregunta de "
+        "impacto social. Las tres demostraciones se hacen sobre el sistema en ejecución, "
+        "no sobre capturas, y cada integrante interviene en más de un tramo para que su "
+        "participación quede acreditada. El guion completo, con el texto de cada tramo, "
+        "está versionado en docs/GUION_VIDEO_TB2.md, y la presentación de apoyo de doce "
+        "diapositivas en docs/presentacion/CC65_TB2_Presentacion.pptx.")
     tabla(doc, ["Tramo", "Contenido", "Responsable"], [
-        ["0:00 – 0:45", "Problema, dataset y pregunta de impacto social", "Ricardo Rivas"],
-        ["0:45 – 1:45", "Carga concurrente y etiquetado de 93.6 M registros", "Ricardo Rivas"],
-        ["1:45 – 3:00", "Clúster distribuido, API y bases de datos", "Yago Caldas"],
-        ["3:00 – 4:30", "Interfaz en funcionamiento, predicción en vivo", "Yago Caldas"],
-        ["4:30 – 5:30", "Evaluación experimental e impacto social", "Andre Chipana"],
-        ["5:30 – 6:00", "Conclusiones y trabajo futuro", "Andre Chipana"],
-    ], [1.3, 3.4, 1.5])
+        ["0:00 – 1:00", "Problema, dataset, pregunta de impacto y arquitectura", "Ricardo Rivas"],
+        ["1:00 – 1:20", "Parte A: carga concurrente de 93.6 M registros", "Ricardo Rivas"],
+        ["1:20 – 1:50", "Parte B: entrenamiento distribuido en cuatro nodos", "Yago Caldas"],
+        ["1:50 – 2:20", "Parte C: API, bases de datos y Docker Compose", "Yago Caldas"],
+        ["2:20 – 2:45", "Parte D en vivo: predicción y flujo por WebSocket", "Yago Caldas"],
+        ["2:45 – 3:10", "Parte D en vivo: entrenamiento y simulador de poblaciones", "Andre Chipana"],
+        ["3:10 – 3:30", "Parte D en vivo: panel del clúster y seguridad", "Andre Chipana"],
+        ["3:30 – 3:50", "Impacto social y límites del modelo", "Andre Chipana"],
+        ["3:50 – 4:05", "Gestión: Git Flow y tablero Kanban", "Ricardo Rivas"],
+        ["4:05 – 4:25", "Conclusiones", "Los tres integrantes"],
+    ], [1.3, 3.5, 1.4])
     parr(doc, "Enlace al video: {VIDEO}", cursiva=True)
     doc.add_page_break()
 '''

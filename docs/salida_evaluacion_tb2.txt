@@ -2,7 +2,7 @@
 EVALUACIÓN EXPERIMENTAL DEL SISTEMA DESPLEGADO — TB2
 ========================================================================
   destino        : http://localhost:3100  (a través del proxy de la interfaz)
-  fecha          : 2026-11-29 13:09:26
+  fecha          : 2026-11-29 15:27:02
   requisito      : respuesta en menos de 100 ms
 ========================================================================
 
@@ -11,11 +11,11 @@ EVALUACIÓN EXPERIMENTAL DEL SISTEMA DESPLEGADO — TB2
   modelo       activo
   mongodb      activo
   redis        activo
-  versión      1.0.0-pc4
+  versión      1.1.0-tb2
 
 2. INTERFAZ WEB
 ------------------------------------------------------------------------
-  la SPA responde HTTP 200 en 26.99 ms
+  la SPA responde HTTP 200 en 4.27 ms
 
 3. CONTROL DE ACCESO
 ------------------------------------------------------------------------
@@ -31,25 +31,25 @@ EVALUACIÓN EXPERIMENTAL DEL SISTEMA DESPLEGADO — TB2
 5. LATENCIA DEL SERVICIO
 ------------------------------------------------------------------------
   solicitudes            : 200
-  media                  : 4.14 ms
-  mediana                : 2.87 ms
-  percentil 95           : 14.19 ms
-  percentil 99           : 26.24 ms
-  máximo                 : 27.00 ms
+  media                  : 7.63 ms
+  mediana                : 4.29 ms
+  percentil 95           : 23.12 ms
+  percentil 99           : 27.17 ms
+  máximo                 : 34.62 ms
   CUMPLE EL REQUISITO DE 100 ms: SI   (4x por debajo del umbral)
 
 6. COMPORTAMIENTO DE LA CACHÉ
 ------------------------------------------------------------------------
-  primera consulta  desde_cache=False   2.82 ms   p=0.5545
-  segunda consulta  desde_cache=True    3.21 ms   p=0.5545
+  primera consulta  desde_cache=False  19.55 ms   p=0.5545
+  segunda consulta  desde_cache=True    3.82 ms   p=0.5545
   secuencia fallo seguido de acierto: SI
 
 7. PROCESAMIENTO CONCURRENTE POR LOTES
 ------------------------------------------------------------------------
-  lote de   10 perfiles :     4.73 ms (0.473 ms por perfil)
-  lote de  100 perfiles :     6.71 ms (0.067 ms por perfil)
-  lote de 1000 perfiles :    23.11 ms (0.023 ms por perfil)
-  el coste por perfil baja 20.5x al agrupar las solicitudes,
+  lote de   10 perfiles :     5.49 ms (0.549 ms por perfil)
+  lote de  100 perfiles :    11.83 ms (0.118 ms por perfil)
+  lote de 1000 perfiles :    18.46 ms (0.018 ms por perfil)
+  el coste por perfil baja 29.7x al agrupar las solicitudes,
   porque el lote se reparte entre goroutines y amortiza el viaje de red
 
 8. RESPUESTA A LA PREGUNTA DE IMPACTO SOCIAL
@@ -73,9 +73,9 @@ EVALUACIÓN EXPERIMENTAL DEL SISTEMA DESPLEGADO — TB2
 
 9. ESTADO FINAL DEL SERVICIO
 ------------------------------------------------------------------------
-  predicciones atendidas : 1,059
-  persistidas en MongoDB : 1,042
-  tasa de acierto caché  : 0.9%
+  predicciones atendidas : 813
+  persistidas en MongoDB : 1,846
+  tasa de acierto caché  : 1.0%
   clientes WebSocket     : 0
   cumple SLA de 100 ms   : SI
 
