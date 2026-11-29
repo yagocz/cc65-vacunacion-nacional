@@ -117,8 +117,8 @@ flujo en vivo.
 > pérdida y el speedup frente al ideal. Abajo está el simulador: configuro una
 > población de dos mil personas, de 12 a 80 años y con mezcla nacional, y la
 > ejecuto. La API la evalúa en paralelo, con una goroutine por perfil, en
-> menos de cinco milisegundos: 51 % de deserción media y unas 160 personas
-> que priorizar.
+> unos cinco milisegundos: alrededor de 50 % de deserción media y más de cien
+> personas que priorizar.
 
 **Acción:** cambiar algún parámetro (por ejemplo, edad máxima 17) y pulsar
 «Ejecutar simulación».
