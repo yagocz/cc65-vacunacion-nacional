@@ -32,9 +32,10 @@ CARPETAS = [
     ("scripts", None),
     ("docs/capturas", {".png"}),
     ("docs/postman", None),
+    ("docs/presentacion", {".pptx"}),
     ("web/src", None),
 ]
-SUELTOS_DOCS = {".txt", ".json"}
+SUELTOS_DOCS = {".txt", ".json", ".md"}
 
 # Lo que nunca entra: datos pesados, temporales, binarios compilados
 EXCLUIR_DIR = {"__pycache__", ".git", "datos", "data", "node_modules", "bin"}
