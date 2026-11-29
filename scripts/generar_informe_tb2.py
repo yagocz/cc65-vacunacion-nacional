@@ -442,6 +442,93 @@ def main():
         '        ["feature/frontend-spa", "Interfaz React, nginx y despliegue", "TB2"],\n'
         '        ["feature/evaluacion-tb2", "Evaluación experimental e informe", "TB2"],')
 
+    # ---- 7c. Corregir las cifras heredadas de la PC4 ----
+    # Textos que la entrega anterior dejó escritos y que el TB2 contradice.
+
+    # 4.2 — el tablero ya tiene quince tareas y catorce cerradas.
+    viejo_42 = ('"El seguimiento se gestiona en un tablero Kanban público de GitHub Projects con doce "\n'
+                '        "tareas, de las cuales diez se encuentran completadas al cierre de esta entrega.")')
+    nuevo_42 = ('"El seguimiento se gestiona en un tablero Kanban público de GitHub Projects con quince "\n'
+                '        "tareas, de las cuales catorce se encuentran completadas al cierre de esta entrega; "\n'
+                '        "la restante es la grabación del video de presentación.")')
+    if viejo_42 not in fuente:
+        raise SystemExit("No se encontró el texto del Kanban en la sección 4.2")
+    fuente = fuente.replace(viejo_42, nuevo_42, 1)
+
+    # 4.3 — con el frontend ya son cuatro contenedores, y la latencia que
+    # importa es la que mide el usuario a través del proxy.
+    viejo_43 = ('"El servicio completo —API, base de datos y caché— se ejecuta en tres contenedores sobre "\n'
+                '        "un equipo de escritorio, y atiende solicitudes con una latencia media de "\n'
+                '        f"{LAT[\'media\']} milisegundos. Una institución pública puede desplegarlo sin adquirir "\n'
+                '        "infraestructura especializada, lo que reduce la barrera de adopción.")')
+    nuevo_43 = ('"El servicio completo —interfaz web, API, base de datos y caché— se ejecuta en cuatro "\n'
+                '        "contenedores sobre un equipo de escritorio, y atiende las solicitudes del usuario "\n'
+                f'        "final con una latencia media de {LAT_TB2["media"]:.2f} milisegundos medida a través del "\n'
+                '        "proxy. Una institución pública puede desplegarlo sin adquirir infraestructura "\n'
+                '        "especializada, lo que reduce la barrera de adopción.")')
+    if viejo_43 not in fuente:
+        raise SystemExit("No se encontró el texto de impacto económico en la sección 4.3")
+    fuente = fuente.replace(viejo_43, nuevo_43, 1)
+
+    # 17 — la recomendación apuntaba al TB2, que es esta misma entrega.
+    viejo_rec = ('"Medir la latencia bajo carga concurrente antes del TB2. Las cifras actuales provienen de "\n'
+                 '        "solicitudes secuenciales; un escenario con decenas de clientes simultáneos podría revelar "\n'
+                 '        "contención que la prueba actual no expone.",')
+    nuevo_rec = ('"Medir la latencia bajo carga concurrente en un entorno de producción, con una herramienta "\n'
+                 '        "de pruebas de estrés como k6 o Locust. Las cifras de este informe provienen de "\n'
+                 '        "solicitudes secuenciales y de lotes agrupados; un escenario con decenas de clientes "\n'
+                 '        "simultáneos y sostenidos podría revelar contención que las pruebas actuales no exponen.",')
+    if viejo_rec not in fuente:
+        raise SystemExit("No se encontró la recomendación sobre carga concurrente")
+    fuente = fuente.replace(viejo_rec, nuevo_rec, 1)
+
+    # 18 — la tabla de evidencias y los comandos de reproducción.
+    fuente = fuente.replace(
+        '["capturas/", "Doce capturas de terminal de todas las etapas"],',
+        '["salida_evaluacion_tb2.txt", "Evaluación experimental del sistema desplegado"],\n'
+        '        ["evaluacion_tb2.json", "Resultados de la evaluación en formato legible por máquina"],\n'
+        '        ["postman/", "Colección de doce solicitudes con aserciones de latencia"],\n'
+        '        ["capturas/", "Veinte capturas: terminal, interfaz web y tablero Kanban"],')
+
+    fuente = fuente.replace(
+        'r = p.add_run("docker compose up -d --build\\n"\n'
+        '                  "bash scripts/pruebas_api.sh http://localhost:8090\\n"\n'
+        '                  "python scripts/prueba_websocket.py localhost 8090")',
+        'r = p.add_run("docker compose up -d --build\\n"\n'
+        '                  "# interfaz en http://localhost:3100  ·  API en http://localhost:8090\\n"\n'
+        '                  "python scripts/evaluacion_experimental.py http://localhost:3100\\n"\n'
+        '                  "python scripts/ejecutar_postman.py http://localhost:8090\\n"\n'
+        '                  "bash scripts/pruebas_api.sh http://localhost:8090")')
+
+    # Figura 11 — la latencia que muestra la captura.
+    fuente = fuente.replace(
+        '"Redis en 0.26 milisegundos.")',
+        '"Redis en 0.31 milisegundos.")')
+
+    # ---- 7d. Evitar que las conclusiones de la PC4 repitan lo ya dicho ----
+    # Los párrafos nuevos del TB2 ya cubren la latencia y el diseño diferido;
+    # se conservan de la PC4 solo los que aportan algo distinto.
+    viejo_concl = ('        f"El requisito de latencia se cumple con un margen amplio. Sobre {LAT[\'solicitudes\']} "\n'
+                   '        f"solicitudes al servicio contenerizado, el percentil 99 fue de {LAT[\'p99\']} milisegundos "\n'
+                   '        "frente al umbral de 100 que fija el enunciado. El margen no proviene de una optimización "\n'
+                   '        "sofisticada sino de dos decisiones de diseño simples: mantener el modelo en memoria y "\n'
+                   '        "diferir la persistencia a una goroutine posterior a la respuesta.",\n\n')
+    if viejo_concl not in fuente:
+        raise SystemExit("No se encontró la primera conclusión heredada")
+    fuente = fuente.replace(viejo_concl, "", 1)
+
+    viejo_concl2 = ('        "La separación entre la respuesta y los efectos secundarios es lo que permite cumplir el "\n'
+                    '        "presupuesto de latencia. Escribir en MongoDB, actualizar la caché y difundir por "\n'
+                    '        "WebSocket ocurre después de que el cliente ya recibió su respuesta. Si esas operaciones "\n'
+                    '        "fueran síncronas, la latencia quedaría sujeta a la de la base de datos.",\n\n')
+    nuevo_concl2 = ('        "La separación entre la respuesta y los efectos secundarios sostiene el presupuesto de "\n'
+                    '        "latencia. Escribir en MongoDB, actualizar la caché y difundir por WebSocket ocurre "\n'
+                    '        "después de que el cliente recibió su respuesta; si esas operaciones fueran síncronas, "\n'
+                    '        "la latencia quedaría sujeta a la de la base de datos.",\n\n')
+    if viejo_concl2 not in fuente:
+        raise SystemExit("No se encontró la conclusión sobre efectos diferidos")
+    fuente = fuente.replace(viejo_concl2, nuevo_concl2, 1)
+
     # ---- 8. Ejecutar el generador transformado ----
     tmp = RAIZ / "scripts" / "_informe_tb2_generado.py"
     io.open(tmp, "w", encoding="utf-8").write(fuente)
