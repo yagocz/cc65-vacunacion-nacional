@@ -1,0 +1,45 @@
+* 0c2885c 2026-11-29  (HEAD -> feature/ajustes-finales-tb2) TB2: panel con CPU, nodos y logs; vista de entrenamiento y s
+* 497c42b 2026-11-29  (origin/main, origin/HEAD, main, develop) Corrige cifras heredadas de la PC4 y anade el guion del 
+*   94c856b 2026-11-29  Merge branch 'feature/frontend-spa'
+|\
+| * 8659dcd 2026-11-29  (origin/feature/frontend-spa) TB2: evaluacion experimental, informe final y reporte de participa
+| * c37b418 2026-11-29  Parte D: interfaz SPA en React con despliegue contenerizado
+|/
+* 8f6f17e 2026-11-21  Informe y reporte de participacion finales de la PC4
+*   6c9fb70 2026-11-21  Merge branch 'feature/evidencias-postman-kanban'
+|\
+| * 949ae4d 2026-11-21  (origin/feature/evidencias-postman-kanban) Evidencias: captura de Postman regenerada y Kanban ac
+|/
+*   9ff3f96 2026-11-21  Merge feature/postman
+|\
+| * d1a6429 2026-11-21  (origin/feature/postman) Coleccion de Postman para las pruebas de la API
+|/
+*   3511c66 2026-11-21  Merge feature/informe-pc4
+|\
+| * dd84ab1 2026-11-21  (origin/feature/informe-pc4) Informe y reporte de participacion de la PC4
+|/
+*   0288474 2026-11-21  Merge feature/docker-persistencia
+|\
+| * d593ca0 2026-11-21  (origin/feature/docker-persistencia) Contenerizacion con Docker Compose y persistencia en dos ni
+|/
+*   09002f7 2026-11-21  Merge feature/api-coordinadora
+|\
+| * 50afd9c 2026-11-21  (origin/feature/api-coordinadora) Parte C: API REST/WebSocket coordinadora con JWT, Swagger y ca
+|/
+* 0891ba6 2026-11-07  Reporte de participacion en el formato oficial del curso
+* a7a7d8a 2026-11-07  Reporte de participacion de la PC3
+* a31eabb 2026-11-07  Ajusta el informe al formato de la plantilla oficial
+* 8c91198 2026-11-07  Agrega la captura del tablero Kanban al informe
+*   7b034fe 2026-11-07  Merge feature/informe-pc3
+|\
+| * a73f6ec 2026-11-07  (origin/feature/informe-pc3) Informe PC3 con las cifras de la ejecucion real
+|/
+*   19874af 2026-11-07  (origin/develop) Merge feature/cluster-distribuido
+|\
+| * d233155 2026-11-07  (origin/feature/cluster-distribuido) Parte B: entrenamiento distribuido con Regresion Logistica
+|/
+*   b221ec3 2026-11-07  Merge feature/etiquetado-desercion
+|\
+| * ab1e2d2 2026-11-07  (origin/feature/etiquetado-desercion) Etiquetado de desercion: de 93.6M dosis a 30.8M personas
+|/
+* 05ec669 2026-11-07  (origin/feature/carga-concurrente) Parte A: cargador concurrente del Registro Nacional de Vacunaci
