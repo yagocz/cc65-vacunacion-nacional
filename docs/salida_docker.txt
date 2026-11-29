@@ -1,21 +1,25 @@
-==============================================================
-DESPLIEGUE CON DOCKER COMPOSE
-==============================================================
 $ docker compose ps
 NAME          IMAGE                 STATUS                        PORTS
-vac-api       cc65-vacunacion-api   Up 56 seconds (healthy)       0.0.0.0:8090->8080/tcp, [::]:8090->8080/tcp
-vac-mongodb   mongo:7               Up About a minute (healthy)   0.0.0.0:27017->27017/tcp, [::]:27017->27017/tcp
-vac-redis     redis:7-alpine        Up About a minute (healthy)   0.0.0.0:6380->6379/tcp, [::]:6380->6379/tcp
+vac-api       cc65-vacunacion-api   Up About a minute (healthy)   127.0.0.1:8090->8080/tcp
+vac-mongodb   mongo:7               Up About a minute (healthy)   127.0.0.1:27017->27017/tcp
+vac-redis     redis:7-alpine        Up About a minute (healthy)   127.0.0.1:6380->6379/tcp
+vac-web       cc65-vacunacion-web   Up 11 seconds (healthy)       0.0.0.0:3100->80/tcp
 
 --------------------------------------------------------------
-$ docker compose config --services
+$ docker compose --profile entrenamiento config --services
+coordinador
+nodo1
+nodo2
+nodo3
+nodo4
 mongodb
 redis
 api
+web
 
 --------------------------------------------------------------
-Red interna del cluster:
-  vac-redis  172.25.0.2/16
-  vac-api  172.25.0.4/16
-  vac-mongodb  172.25.0.3/16
-
+Red interna del clúster (clusterml):
+  vac-api        172.19.0.4/16
+  vac-mongodb    172.19.0.3/16
+  vac-redis      172.19.0.2/16
+  vac-web        172.19.0.5/16
