@@ -34,7 +34,7 @@ const especificacionOpenAPI = `{
           "200": {
             "description": "Servicio operativo",
             "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Salud"},
-              "example": {"estado": "operativo", "version": "1.0.0-pc4",
+              "example": {"estado": "operativo", "version": "1.1.0-tb2",
                 "componentes": {"modelo": true, "mongodb": true, "redis": true}}}}
           }
         }
@@ -134,14 +134,27 @@ const especificacionOpenAPI = `{
         }
       }
     },
+    "/api/entrenamiento": {
+      "get": {
+        "tags": ["Operación"],
+        "summary": "Resultados del entrenamiento distribuido",
+        "description": "Devuelve la configuración del clúster (nodos, rondas, tasa de aprendizaje), la curva de pérdida por ronda, las métricas de evaluación y el benchmark de speedup. Alimenta la vista de entrenamiento del frontend.",
+        "security": [{"BearerAuth": []}],
+        "responses": {
+          "200": {"description": "Historial del entrenamiento"},
+          "401": {"description": "No autorizado"}
+        }
+      }
+    },
     "/ws": {
       "get": {
         "tags": ["Operación"],
         "summary": "Canal WebSocket en tiempo real",
-        "description": "Establece una conexión WebSocket (RFC 6455) que emite en JSON cada predicción realizada y un latido cada quince segundos con las métricas del servicio.\n\nEsquemas admitidos: ws:// para conexiones sin cifrar y wss:// para conexiones cifradas.",
+        "description": "Establece una conexión WebSocket (RFC 6455) que emite en JSON cada predicción realizada y un latido cada quince segundos con las métricas del servicio.\n\nRequiere JWT: el navegador no permite cabeceras en un WebSocket, por lo que el token se envía como subprotocolo (Sec-WebSocket-Protocol: jwt, <token>) y el servidor confirma 'jwt'. También se acepta Authorization: Bearer para clientes de línea de comandos.\n\nEsquemas admitidos: ws:// para conexiones sin cifrar y wss:// para conexiones cifradas.",
         "responses": {
           "101": {"description": "Conexión promovida a WebSocket"},
-          "400": {"description": "La solicitud no es una promoción de WebSocket"}
+          "400": {"description": "La solicitud no es una promoción de WebSocket"},
+          "401": {"description": "Falta el JWT o no es válido"}
         }
       }
     }
@@ -224,7 +237,10 @@ const especificacionOpenAPI = `{
           "cumple_sla_100ms": {"type": "boolean"},
           "modelo": {"type": "object"},
           "cache_redis": {"type": "object"},
-          "mongodb": {"type": "object"}
+          "mongodb": {"type": "object"},
+          "sistema": {"type": "object", "description": "cpu_porciento, nucleos, goroutines, memoria_mb"},
+          "cluster": {"type": "object", "description": "nodos, rondas, duración y pérdida final del último entrenamiento"},
+          "logs": {"type": "array", "description": "Últimos 50 eventos del servicio (solo rol administrador)"}
         }
       }
     }

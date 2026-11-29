@@ -4,13 +4,15 @@
 #
 #   web        interfaz SPA en React servida por nginx (Parte D)
 #   api        coordinador REST/WebSocket (Parte C)
-#   nodo1..3   nodos de cómputo del clúster ML (Parte B)
+#   coordinador + nodo1..4   clúster ML de entrenamiento (Parte B)
 #   mongodb    almacenamiento persistente
 #   redis      caché de respuestas precalculadas
 #
 # Los nodos se comunican con el coordinador por TCP dentro de la red
-# `clusterml`, sin exponer ese tráfico al exterior. Solo la API publica
-# puertos hacia el anfitrión.
+# `clusterml`, sin exponer ese tráfico al exterior. Hacia el anfitrión el
+# punto de entrada del usuario es la interfaz web (3100). La API, MongoDB y
+# Redis se publican solo en 127.0.0.1 para las pruebas con Postman y la
+# inspección local: no son accesibles desde otras máquinas de la red.
 #
 # Uso:
 #   docker compose up --build
@@ -33,7 +35,7 @@ services:
       - mongo_datos:/data/db
       - ./docker/mongo-init.js:/docker-entrypoint-initdb.d/init.js:ro
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     networks: [clusterml]
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ping:1}).ok"]
@@ -52,7 +54,7 @@ services:
       --maxmemory-policy allkeys-lru
       --appendonly no
     ports:
-      - "6380:6379"
+      - "127.0.0.1:6380:6379"
     networks: [clusterml]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -73,8 +75,11 @@ services:
       MONGO_DIR: mongodb:27017
       REDIS_DIR: redis:6379
       MODELO_RUTA: /app/docs/historial_entrenamiento.json
+      # Secreto de firma de los JWT. Definirlo en un archivo .env para no
+      # usar el valor de desarrollo incluido en el código.
+      JWT_SECRETO: ${JWT_SECRETO:-}
     ports:
-      - "8090:8080"
+      - "127.0.0.1:8090:8080"
     volumes:
       - ./docs:/app/docs:ro
     depends_on:
@@ -131,7 +136,9 @@ services:
       dockerfile: docker/Dockerfile.cluster
     container_name: vac-coordinador
     profiles: [entrenamiento]
-    command: ["/app/coordinador", "-nodos", "3", "-rondas", "100", "-lr", "2.0",
+    # Misma configuración que la ejecución reportada en el informe:
+    # 4 nodos, 300 rondas, tasa de aprendizaje 2.0 y 3 hilos por nodo.
+    command: ["/app/coordinador", "-nodos", "4", "-rondas", "300", "-lr", "2.0",
               "-datos", "/datos/muestras.bin", "-puerto", "9000",
               "-hist", "/app/docs/historial_entrenamiento.json"]
     volumes:
@@ -170,6 +177,18 @@ services:
     container_name: vac-nodo3
     profiles: [entrenamiento]
     command: ["/app/nodo", "-id", "3", "-coord", "coordinador:9000", "-hilos", "3"]
+    volumes:
+      - ./data/processed:/datos:ro
+    depends_on: [coordinador]
+    networks: [clusterml]
+
+  nodo4:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.cluster
+    container_name: vac-nodo4
+    profiles: [entrenamiento]
+    command: ["/app/nodo", "-id", "4", "-coord", "coordinador:9000", "-hilos", "3"]
     volumes:
       - ./data/processed:/datos:ro
     depends_on: [coordinador]

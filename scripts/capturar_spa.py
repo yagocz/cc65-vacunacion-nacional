@@ -63,14 +63,23 @@ def main():
         pagina.screenshot(path=str(CAPS / "17_spa_prediccion.png"), full_page=True)
         print("[ok] 17_spa_prediccion.png")
 
-        # ---- 4. Panel de administración ----
+        # ---- 4. Entrenamiento distribuido y simulación configurada en la UI ----
+        pagina.click("text=Entrenamiento y simulación")
+        pagina.wait_for_selector("text=Ejecutar simulación", timeout=10000)
+        pagina.click("text=Ejecutar simulación")
+        pagina.wait_for_selector("text=desertores esperados", timeout=10000)
+        pagina.wait_for_timeout(1500)
+        pagina.screenshot(path=str(CAPS / "21_spa_entrenamiento.png"), full_page=True)
+        print("[ok] 21_spa_entrenamiento.png")
+
+        # ---- 5. Panel de administración (CPU, nodos, latencia y logs) ----
         pagina.click("text=Panel")
         pagina.wait_for_selector(".indicador-valor", timeout=10000)
         pagina.wait_for_timeout(2000)  # dar tiempo a que rendericen las gráficas
         pagina.screenshot(path=str(CAPS / "18_spa_panel.png"), full_page=True)
         print("[ok] 18_spa_panel.png")
 
-        # ---- 5. Impacto social ----
+        # ---- 6. Impacto social ----
         pagina.click("text=Impacto social")
         pagina.wait_for_selector(".impacto-pregunta", timeout=10000)
         pagina.wait_for_timeout(2000)
