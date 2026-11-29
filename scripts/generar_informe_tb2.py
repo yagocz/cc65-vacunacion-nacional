@@ -32,7 +32,7 @@ KANBAN = "https://github.com/users/yagocz/projects/1"
 # para regenerar el informe sin editar el script:
 #   VIDEO_URL=https://youtu.be/xxxx SECCION=CC6A python scripts/generar_informe_tb2.py
 VIDEO = os.environ.get("VIDEO_URL", "https://youtu.be/PENDIENTE")
-SECCION = os.environ.get("SECCION", "……")
+SECCION = os.environ.get("SECCION", "8646")
 
 EV = json.loads((DOCS / "evaluacion_tb2.json").read_text(encoding="utf-8"))
 LAT_TB2 = EV["latencia"]
