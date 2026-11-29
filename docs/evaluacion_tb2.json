@@ -1,0 +1,64 @@
+{
+  "componentes": {
+    "modelo": true,
+    "mongodb": true,
+    "redis": true
+  },
+  "spa": {
+    "codigo": 200,
+    "ms": 26.99
+  },
+  "acceso": {
+    "sin_token": 401,
+    "credenciales_malas": 401,
+    "login": 200
+  },
+  "validacion": {
+    "edad fuera de rango": 400,
+    "edad negativa": 400
+  },
+  "latencia": {
+    "n": 200,
+    "media": 4.1418,
+    "mediana": 2.8746,
+    "p95": 14.1926,
+    "p99": 26.2431,
+    "max": 26.9955,
+    "min": 2.2626,
+    "cumple": true
+  },
+  "cache": {
+    "primera": false,
+    "segunda": true,
+    "coherente": true,
+    "ms_primera": 2.82,
+    "ms_segunda": 3.21
+  },
+  "lotes": {
+    "10": {
+      "total_ms": 4.73,
+      "por_perfil_ms": 0.473
+    },
+    "100": {
+      "total_ms": 6.71,
+      "por_perfil_ms": 0.0671
+    },
+    "1000": {
+      "total_ms": 23.11,
+      "por_perfil_ms": 0.0231
+    }
+  },
+  "impacto": {
+    "Menores de 18, fuera de Lima": 0.7178,
+    "Menores de 18, en Lima": 0.6668,
+    "Adultos 30-50, fuera de Lima": 0.429,
+    "Adultos 30-50, en Lima": 0.3719,
+    "Mayores de 60, en Lima": 0.3904
+  },
+  "final": {
+    "predicciones": 1059,
+    "persistidas": 1042,
+    "tasa_cache": 0.0095,
+    "cumple_sla": true
+  }
+}
