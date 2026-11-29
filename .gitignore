@@ -37,3 +37,7 @@ scripts/__pycache__/
 # Frontend
 web/node_modules/
 web/dist/
+
+# Temporales de Word
+~WRL*.tmp
+~$*.docx

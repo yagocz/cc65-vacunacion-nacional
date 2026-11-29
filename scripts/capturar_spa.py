@@ -25,6 +25,18 @@ USUARIO = "admin"
 CLAVE = "minsa2026"
 VENTANA = {"width": 1440, "height": 900}
 
+# En una captura de página completa el navegador extiende el viewport, y la
+# cabecera, que es `position: sticky`, queda flotando a media imagen sobre el
+# contenido. Se fija como estática solo mientras se toma la foto.
+SIN_STICKY = ".cabecera { position: static !important; }"
+
+
+def captura_completa(pagina, destino):
+    estilo = pagina.add_style_tag(content=SIN_STICKY)
+    pagina.wait_for_timeout(150)
+    pagina.screenshot(path=str(destino), full_page=True)
+    estilo.evaluate("e => e.remove()")
+
 
 def main():
     base = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:3100"
@@ -60,7 +72,7 @@ def main():
             pagina.wait_for_timeout(500)
 
         pagina.wait_for_timeout(800)
-        pagina.screenshot(path=str(CAPS / "17_spa_prediccion.png"), full_page=True)
+        captura_completa(pagina, CAPS / "17_spa_prediccion.png")
         print("[ok] 17_spa_prediccion.png")
 
         # ---- 4. Entrenamiento distribuido y simulación configurada en la UI ----
@@ -69,21 +81,21 @@ def main():
         pagina.click("text=Ejecutar simulación")
         pagina.wait_for_selector("text=desertores esperados", timeout=10000)
         pagina.wait_for_timeout(1500)
-        pagina.screenshot(path=str(CAPS / "21_spa_entrenamiento.png"), full_page=True)
+        captura_completa(pagina, CAPS / "21_spa_entrenamiento.png")
         print("[ok] 21_spa_entrenamiento.png")
 
         # ---- 5. Panel de administración (CPU, nodos, latencia y logs) ----
         pagina.click("text=Panel")
         pagina.wait_for_selector(".indicador-valor", timeout=10000)
         pagina.wait_for_timeout(2000)  # dar tiempo a que rendericen las gráficas
-        pagina.screenshot(path=str(CAPS / "18_spa_panel.png"), full_page=True)
+        captura_completa(pagina, CAPS / "18_spa_panel.png")
         print("[ok] 18_spa_panel.png")
 
         # ---- 6. Impacto social ----
         pagina.click("text=Impacto social")
         pagina.wait_for_selector(".impacto-pregunta", timeout=10000)
         pagina.wait_for_timeout(2000)
-        pagina.screenshot(path=str(CAPS / "19_spa_impacto.png"), full_page=True)
+        captura_completa(pagina, CAPS / "19_spa_impacto.png")
         print("[ok] 19_spa_impacto.png")
 
         navegador.close()
