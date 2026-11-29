@@ -44,7 +44,10 @@ export default function PanelAdmin({ metricas, conectado }) {
     return <div className="cargando">Cargando métricas del servicio…</div>
   }
 
-  const { latencia_ms: lat, modelo, cache_redis: cache, mongodb, servicio } = metricas
+  const {
+    latencia_ms: lat, modelo, cache_redis: cache, mongodb, servicio,
+    sistema, cluster, logs,
+  } = metricas
 
   const datosLatencia = [
     { nombre: 'p50', ms: lat.p50 },
@@ -88,6 +91,29 @@ export default function PanelAdmin({ metricas, conectado }) {
           valor={servicio.clientes_ws}
           nota={conectado ? 'canal WebSocket abierto' : 'canal desconectado'}
           color={conectado ? 'var(--riesgo-bajo)' : 'var(--texto-tenue)'}
+        />
+      </div>
+
+      <div className="rejilla rejilla-4">
+        <Indicador
+          titulo="Uso de CPU de la API"
+          valor={sistema?.cpu_porciento == null ? 'n/d' : `${sistema.cpu_porciento.toFixed(1)}%`}
+          nota={sistema ? `${sistema.nucleos} núcleos · ${sistema.goroutines} goroutines` : ''}
+        />
+        <Indicador
+          titulo="Memoria en uso"
+          valor={sistema ? `${sistema.memoria_mb.toFixed(1)} MB` : 'n/d'}
+          nota="heap del proceso Go"
+        />
+        <Indicador
+          titulo="Nodos del clúster ML"
+          valor={cluster?.nodos ?? 'n/d'}
+          nota={cluster ? `${cluster.rondas} rondas · ${cluster.ms_por_ronda} ms por ronda` : ''}
+        />
+        <Indicador
+          titulo="Último entrenamiento"
+          valor={cluster ? `${cluster.duracion_seg} s` : 'n/d'}
+          nota={cluster ? `pérdida final ${cluster.perdida_final.toFixed(4)}` : ''}
         />
       </div>
 
@@ -198,6 +224,38 @@ export default function PanelAdmin({ metricas, conectado }) {
           </tbody>
         </table>
       </div>
+
+      {logs && (
+        <div className="tarjeta">
+          <div className="tarjeta-titulo">Logs del servicio · últimos eventos</div>
+          {logs.length === 0 ? (
+            <div className="vacio">Sin eventos registrados todavía.</div>
+          ) : (
+            <div style={{ maxHeight: 260, overflowY: 'auto' }}>
+              <table className="tabla">
+                <thead>
+                  <tr>
+                    <th>Hora</th>
+                    <th>Nivel</th>
+                    <th>Evento</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {logs.map((l, i) => (
+                    <tr key={`${l.marca_tiempo}-${i}`}>
+                      <td style={{ whiteSpace: 'nowrap' }}>{new Date(l.marca_tiempo).toLocaleTimeString('es-PE')}</td>
+                      <td>
+                        <span className={`etiqueta ${l.nivel === 'AVISO' ? 'MEDIO' : 'BAJO'}`}>{l.nivel}</span>
+                      </td>
+                      <td>{l.mensaje}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

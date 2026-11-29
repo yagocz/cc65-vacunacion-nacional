@@ -91,6 +91,9 @@ def main():
         f"Upgrade: websocket\r\n"
         f"Connection: Upgrade\r\n"
         f"Sec-WebSocket-Key: {clave}\r\n"
+        # Desde el TB2 el canal exige JWT; se envía como subprotocolo,
+        # igual que lo hace el navegador.
+        f"Sec-WebSocket-Protocol: jwt, {token}\r\n"
         f"Sec-WebSocket-Version: 13\r\n\r\n"
     ).encode())
 

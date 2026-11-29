@@ -149,7 +149,33 @@ La interfaz hace de proxy hacia la API, de modo que basta con abrir el
 puerto 3100: todas las llamadas viajan bajo el mismo origen.
 
 > Los puertos 3100, 8090 y 6380 se eligieron porque 3000, 8080 y 6379 suelen
-> estar ocupados por otros servicios de desarrollo.
+> estar ocupados por otros servicios de desarrollo. La API, MongoDB y Redis
+> solo escuchan en `127.0.0.1`: desde otra máquina únicamente es accesible
+> la interfaz web.
+
+#### Seguridad del canal en tiempo real
+
+El WebSocket `/ws` exige el mismo JWT que la API REST. El navegador lo envía
+como subprotocolo (`Sec-WebSocket-Protocol: jwt, <token>`), de modo que el
+token no aparece en la URL ni en los logs de nginx. La API ya no responde con
+`Access-Control-Allow-Origin: *`; si se necesita CORS para un origen concreto
+se define con la variable `CORS_ORIGEN`. El secreto de firma de los JWT se
+puede fijar con `JWT_SECRETO` en un archivo `.env`.
+
+#### Vistas de la interfaz
+
+| Vista | Contenido |
+|---|---|
+| Predicción | Formulario del perfil, resultado y flujo en vivo por WebSocket |
+| Entrenamiento y simulación | Curva de pérdida del clúster, speedup y simulación de una población configurada desde la UI (`/api/predecir/lote`) |
+| Panel | Latencia, caché, CPU, memoria, nodos del clúster, componentes y logs del servicio |
+| Impacto social | Respuesta a la pregunta del caso con las cifras del padrón |
+
+#### Reentrenar con el clúster (4 nodos)
+
+```bash
+docker compose --profile entrenamiento up coordinador nodo1 nodo2 nodo3 nodo4
+```
 
 ### Verificación
 

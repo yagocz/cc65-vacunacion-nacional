@@ -28,8 +28,11 @@ SALIDA = Path(os.environ.get(
 
 REPO = "https://github.com/yagocz/cc65-vacunacion-nacional"
 KANBAN = "https://github.com/users/yagocz/projects/1"
-# Marcador que el equipo reemplaza una vez subido el video.
-VIDEO = "https://youtu.be/PENDIENTE"
+# Enlace del video y sección del curso. Se pasan por variables de entorno
+# para regenerar el informe sin editar el script:
+#   VIDEO_URL=https://youtu.be/xxxx SECCION=CC6A python scripts/generar_informe_tb2.py
+VIDEO = os.environ.get("VIDEO_URL", "https://youtu.be/PENDIENTE")
+SECCION = os.environ.get("SECCION", "……")
 
 EV = json.loads((DOCS / "evaluacion_tb2.json").read_text(encoding="utf-8"))
 LAT_TB2 = EV["latencia"]
@@ -80,8 +83,12 @@ def bloque_tb2():
     tabla(doc, ["Módulo", "Responsabilidad", "Endpoint que consume"], [
         ["Acceso", "Inicio de sesión y custodia del token JWT", "POST /api/login"],
         ["Predicción", "Formulario del perfil y resultado del modelo", "POST /api/predecir"],
-        ["Flujo en vivo", "Predicciones difundidas en tiempo real", "WS /ws"],
-        ["Panel", "Métricas del servicio y estado de componentes", "GET /api/metricas"],
+        ["Flujo en vivo", "Predicciones difundidas en tiempo real", "WS /ws (con JWT)"],
+        ["Entrenamiento y simulación",
+         "Curva de pérdida del clúster, speedup y simulación de una población configurada en la UI",
+         "GET /api/entrenamiento, POST /api/predecir/lote"],
+        ["Panel", "Latencia, caché, CPU, memoria, nodos del clúster, componentes y logs",
+         "GET /api/metricas"],
         ["Impacto social", "Respuesta a la pregunta del caso", "datos del entrenamiento"],
     ], [1.5, 3.0, 1.7])
 
@@ -96,7 +103,9 @@ def bloque_tb2():
         "aparecen en el flujo aunque quien mira la pantalla no haya hecho nada, que es "
         "precisamente lo que demuestra que la difusión funciona. Cuando la conexión se "
         "pierde, se reintenta con una espera creciente hasta un máximo de quince segundos, de "
-        "modo que un reinicio de la API no deja el panel mudo de forma permanente.")
+        "modo que un reinicio de la API no deja el panel mudo de forma permanente. Al abrir el "
+        "canal, el cliente presenta su token JWT como subprotocolo, porque el navegador no "
+        "permite añadir cabeceras a un WebSocket (véase la sección 13).")
 
     figura(doc, "16_spa_acceso.png",
            "Figura 10. Pantalla de acceso con autenticación contra la API.")
@@ -112,14 +121,46 @@ def bloque_tb2():
         "Redis en 0.26 milisegundos.")
     doc.add_page_break()
 
-    h(doc, "12.2 Panel de administración", 2)
+    h(doc, "12.2 Entrenamiento y simulación", 2)
     parr(doc,
-        "El panel reúne las métricas que el enunciado pide exponer: latencia del servicio, "
-        "número de nodos y clientes conectados, y estado de cada componente del despliegue. "
+        "El enunciado pide un módulo de visualización de resultados de entrenamiento y "
+        "simulación, y la rúbrica exige que el aplicativo se configure con parámetros "
+        "ingresados desde la interfaz. Esta vista cubre ambas cosas. La parte superior muestra "
+        "el resultado del entrenamiento distribuido —los cuatro nodos del clúster, las "
+        "trescientas rondas, la curva de pérdida y el speedup medido frente al ideal— a partir "
+        "del endpoint GET /api/entrenamiento.")
+    parr(doc,
+        "La parte inferior es un simulador. El usuario define una población —tamaño de hasta "
+        "diez mil perfiles, departamento o mezcla nacional, rango de edades, intervalo entre "
+        "dosis, fabricante y proporción en grupo priorizado— y la interfaz genera los perfiles "
+        "y los envía al endpoint de lote, que los evalúa en paralelo con una goroutine por "
+        "perfil. El resultado responde la pregunta operativa de una campaña: cuál es la "
+        "deserción media esperada, cuántas personas desertarían y cuántas deben priorizarse por "
+        "estar en riesgo alto. En la captura, dos mil perfiles se evaluaron en menos de cuatro "
+        "milisegundos.")
+    figura(doc, "21_spa_entrenamiento.png",
+           "Figura 12. Resultados del entrenamiento distribuido y simulación de una población "
+           "configurada desde la interfaz.")
+    doc.add_page_break()
+
+    h(doc, "12.3 Panel de administración", 2)
+    parr(doc,
+        "El panel reúne las métricas del clúster que el enunciado pide exponer: latencia del "
+        "servicio con sus percentiles, uso de CPU, memoria y goroutines del proceso de la API, "
+        "número de nodos del clúster con la duración y la pérdida del último entrenamiento, "
+        "clientes conectados en tiempo real, estado de cada componente del despliegue y los "
+        "últimos cincuenta eventos del servicio (inicios de sesión, tokens rechazados, "
+        "predicciones, lotes y conexiones WebSocket).")
+    parr(doc,
         "Los percentiles no se calculan en el navegador sino en el propio servicio, que "
-        "mantiene la ventana de peticiones atendidas; la interfaz solo los presenta.")
+        "mantiene la ventana de peticiones atendidas. El uso de CPU lo mide una goroutine que "
+        "cada dos segundos lee /proc/self/stat dentro del contenedor, y los eventos se guardan en "
+        "un búfer circular protegido con un mutex, porque lo escriben varias goroutines a la "
+        "vez. Los logs solo se entregan al rol administrador: pueden revelar la actividad de "
+        "otros usuarios, y el rol analista no los necesita.")
     figura(doc, "18_spa_panel.png",
-           "Figura 12. Panel de administración con métricas del servicio y del modelo.")
+           "Figura 13. Panel de administración: latencia, caché, componentes del despliegue y "
+           "calidad del modelo.")
     doc.add_page_break()
 
     h(doc, "13. INTEGRACIÓN CON LA API Y POLÍTICAS DE SEGURIDAD", 1)
@@ -134,7 +175,31 @@ def bloque_tb2():
         "comandos pero no para un despliegue real: cualquier página de terceros podría emitir "
         "peticiones autenticadas si lograra hacerse con el token. Al servir la interfaz y la "
         "API bajo el mismo origen, el token no viaja nunca en una petición entre orígenes "
-        "distintos y la política permisiva deja de ser necesaria.")
+        "distintos y la política permisiva deja de ser necesaria. En consecuencia, la API ya no "
+        "emite Access-Control-Allow-Origin: *; solo habilita CORS para un origen concreto si se "
+        "define la variable CORS_ORIGEN, y el secreto de firma de los JWT puede fijarse con "
+        "JWT_SECRETO sin modificar el código.")
+    parr(doc,
+        "El canal WebSocket también quedó protegido. En la PC4 cualquier cliente podía "
+        "conectarse a /ws y recibir las predicciones difundidas, lo que contradecía la "
+        "restricción de que solo los usuarios autenticados consulten el modelo. Como el "
+        "navegador no permite añadir la cabecera Authorization a un WebSocket, el cliente "
+        "presenta el token como subprotocolo (Sec-WebSocket-Protocol: jwt, <token>); la API "
+        "valida la firma y la vigencia antes de promover la conexión, responde 401 si no es "
+        "válido y confirma el subprotocolo jwt según el RFC 6455. Llevar el token en el "
+        "subprotocolo, y no en la URL, evita que quede escrito en los registros de acceso del "
+        "proxy.")
+    parr(doc,
+        "Por último, se redujo la superficie expuesta en el anfitrión. La interfaz web es el único "
+        "servicio publicado hacia la red; la API, MongoDB y Redis solo escuchan en 127.0.0.1, "
+        "suficiente para las pruebas con Postman y la inspección local, pero inaccesibles desde "
+        "otra máquina.")
+    tabla(doc, ["Control", "PC4", "TB2"], [
+        ["CORS de la API", "Access-Control-Allow-Origin: *", "sin CORS (mismo origen) o un origen explícito"],
+        ["Canal /ws", "abierto, sin autenticación", "JWT obligatorio vía subprotocolo"],
+        ["Puertos de API, MongoDB y Redis", "abiertos en todas las interfaces", "solo 127.0.0.1"],
+        ["Logs del servicio", "no expuestos", "solo para el rol administrador"],
+    ], [2.0, 2.0, 2.2])
 
     h(doc, "13.1 Cabeceras de seguridad aplicadas", 2)
     tabla(doc, ["Cabecera", "Valor", "Qué previene"], [
@@ -151,7 +216,10 @@ def bloque_tb2():
         "de distribución externa: React y la biblioteca de gráficos se empaquetan en la "
         "compilación y se sirven desde el mismo contenedor. Es una restricción que conviene "
         "asumir desde el principio, porque relajarla más tarde suele terminar en una política "
-        "que admite 'unsafe-inline' y deja de proteger.")
+        "que admite 'unsafe-inline' y deja de proteger. La única excepción es la ruta /swagger: "
+        "Swagger UI se carga desde unpkg.com y arranca con un script en línea, por lo que esa "
+        "ruta declara su propia política, limitada a ese origen. Sin ella, la documentación "
+        "servida a través del proxy quedaba en blanco porque el navegador bloqueaba sus scripts.")
 
     h(doc, "13.2 Enrutamiento del canal WebSocket", 2)
     parr(doc,
@@ -167,7 +235,7 @@ def bloque_tb2():
         ["/assets/", "archivos estáticos", "caché de un año, nombres con huella"],
         ["/api/", "api:8080", "proxy HTTP, espera de 30 s"],
         ["/ws", "api:8080", "promoción de protocolo, espera de 3600 s"],
-        ["/swagger", "api:8080", "documentación OpenAPI"],
+        ["/swagger", "api:8080", "documentación OpenAPI, con CSP propia para Swagger UI"],
     ], [1.3, 1.8, 3.1])
     doc.add_page_break()
 
@@ -222,22 +290,19 @@ def bloque_tb2():
         ["Caché: segunda consulta", "resuelve en Redis", "desde_cache = true"],
     ], [2.2, 2.2, 1.8])
     parr(doc,
-        "Las dos últimas comprobaciones merecen una precisión metodológica que ya se "
-        "documentó en la entrega anterior y conviene repetir. La prueba de caché consulta un "
-        "perfil generado al azar en cada ejecución. Una versión anterior empleaba un perfil "
-        "fijo que una comprobación previa del mismo script ya había almacenado, con lo que "
-        "ambas llamadas devolvían el indicador de acierto: la prueba informaba éxito sin "
-        "demostrar el comportamiento que afirmaba verificar.")
+        "Las dos comprobaciones de caché consultan un perfil generado al azar en cada "
+        "ejecución, por la razón metodológica explicada en la sección 10.")
 
     figura(doc, "14_evaluacion_tb2.png",
-           "Figura 13. Evaluación experimental sobre el sistema desplegado.")
+           "Figura 14. Evaluación experimental sobre el sistema desplegado.")
     doc.add_page_break()
 
     h(doc, "14.4 Respuesta a la pregunta de impacto social", 2)
     parr(doc,
         "La pregunta que el proyecto se comprometió a responder desde el primer entregable "
-        "es: ¿qué personas tienen mayor probabilidad de abandonar su esquema de vacunación, "
-        "para dirigirles la búsqueda activa antes de que lo abandonen?")
+        "es: ¿qué perfiles de población tienen mayor probabilidad de abandonar el esquema de "
+        "vacunación antes de completar la tercera dosis, y si residen en Lima o en el resto del "
+        "país, de modo que el Ministerio de Salud pueda focalizar las campañas de seguimiento?")
     parr(doc,
         "Para responderla con el sistema en funcionamiento se construyeron cinco poblaciones "
         "de ciento veinte perfiles cada una, que difieren únicamente en los factores que el "
@@ -257,12 +322,20 @@ def bloque_tb2():
         "efectivamente abandonan no serían señaladas. El sistema sirve para priorizar cuando "
         "los recursos son menores que la población objetivo, no para sustituir una estrategia "
         "de cobertura universal.")
+    parr(doc,
+        "Hay un segundo límite, de alcance geográfico. El modelo distingue la residencia en "
+        "Lima de la residencia en el resto del país, pero no entre departamentos: todos los "
+        "departamentos distintos de Lima comparten el mismo coeficiente. Por eso la respuesta se "
+        "formula en esos términos y no como un ranking departamental; obtenerlo exige añadir "
+        "variables por departamento o región natural al vector de características (véase "
+        "Recomendaciones). La vista de simulación de la interfaz (sección 12.2) permite repetir "
+        "este análisis con cualquier población definida por el usuario.")
     figura(doc, "15_impacto_social.png",
-           "Figura 14. Medición del impacto social sobre el sistema en funcionamiento.")
+           "Figura 15. Medición del impacto social sobre el sistema en funcionamiento.")
     doc.add_page_break()
 
     figura(doc, "19_spa_impacto.png",
-           "Figura 15. Panel de impacto social de la interfaz, con las cifras del padrón.")
+           "Figura 16. Panel de impacto social de la interfaz, con las cifras del padrón.")
     doc.add_page_break()
 
     h(doc, "15. VIDEO DE PRESENTACIÓN", 1)
@@ -297,12 +370,14 @@ def main():
                             'cen("Entregable 3 — TB2 (Trabajo Final)", 14, True, 0)')
 
     # ---- 2. Renumerar las secciones finales para dejar sitio a las nuevas ----
-    # 12→16 conclusiones, 13→17 recomendaciones, 14→18 anexos, 15→19 bibliografía.
+    # 12→16 conclusiones, 13→17 recomendaciones, 15→18 bibliografía, 14→19 anexos.
+    # El enunciado ordena la bibliografía antes de los anexos; el bloque se
+    # reubica más abajo (paso 9).
     for viejo, nuevo in (
         ('"12. CONCLUSIONES"', '"16. CONCLUSIONES"'),
         ('"13. RECOMENDACIONES"', '"17. RECOMENDACIONES"'),
-        ('"14. ANEXOS"', '"18. ANEXOS"'),
-        ('"15. BIBLIOGRAFÍA"', '"19. BIBLIOGRAFÍA"'),
+        ('"14. ANEXOS"', '"19. ANEXOS"'),
+        ('"15. BIBLIOGRAFÍA"', '"18. BIBLIOGRAFÍA"'),
     ):
         if viejo not in fuente:
             raise SystemExit(f"No se encontró la sección {viejo} en el generador base")
@@ -319,7 +394,8 @@ def main():
                  '"14. Anexos", "15. Bibliografía",')
     nuevo_idx = '''        "12. Desarrollo del frontend web",
         "   12.1 Módulos de la interfaz",
-        "   12.2 Panel de administración",
+        "   12.2 Entrenamiento y simulación",
+        "   12.3 Panel de administración",
         "13. Integración con la API y políticas de seguridad",
         "   13.1 Cabeceras de seguridad aplicadas",
         "   13.2 Enrutamiento del canal WebSocket",
@@ -330,7 +406,7 @@ def main():
         "   14.4 Respuesta a la pregunta de impacto social",
         "15. Video de presentación",
         "16. Conclusiones", "17. Recomendaciones",
-        "18. Anexos", "19. Bibliografía",'''
+        "18. Bibliografía", "19. Anexos",'''
     if viejo_idx not in fuente:
         raise SystemExit("No se encontró la lista del índice")
     fuente = fuente.replace(viejo_idx, nuevo_idx, 1)
@@ -416,7 +492,7 @@ def main():
 
     # ---- 7. Añadir el enlace del video a los anexos ----
     fuente = re.sub(
-        r'(h\(doc, "18\. ANEXOS", 1\)\n)',
+        r'(h\(doc, "19\. ANEXOS", 1\)\n)',
         r'\1    parr(doc, "Video de presentación: ' + VIDEO + '")\n',
         fuente, count=1)
 
@@ -436,11 +512,17 @@ def main():
         '        "pendiente es la grabación del video de presentación, que el equipo realiza "\n'
         '        "una vez congelado el código.")')
 
+    # La tabla debe coincidir con las ramas que existen en el repositorio.
+    fuente = fuente.replace(
+        '["feature/informe-gaps", "Informe y evidencias", "PC3"],',
+        '["feature/informe-pc3", "Informe y evidencias", "PC3"],')
     fuente = fuente.replace(
         '["feature/postman", "Colección de pruebas de la API", "PC4"],',
-        '["feature/postman", "Colección de pruebas de la API", "PC4"],\n'
-        '        ["feature/frontend-spa", "Interfaz React, nginx y despliegue", "TB2"],\n'
-        '        ["feature/evaluacion-tb2", "Evaluación experimental e informe", "TB2"],')
+        '["feature/informe-pc4", "Informe y reporte de participación", "PC4"],\n'
+        '        ["feature/postman", "Colección de pruebas de la API", "PC4"],\n'
+        '        ["feature/evidencias-postman-kanban", "Evidencias de Postman y Kanban", "PC4"],\n'
+        '        ["feature/frontend-spa", "Interfaz React, nginx, evaluación experimental", "TB2"],\n'
+        '        ["feature/ajustes-finales-tb2", "Panel con CPU/nodos/logs, simulación, WS con JWT", "TB2"],')
 
     # ---- 7c. Corregir las cifras heredadas de la PC4 ----
     # Textos que la entrega anterior dejó escritos y que el TB2 contradice.
@@ -488,7 +570,8 @@ def main():
         '["salida_evaluacion_tb2.txt", "Evaluación experimental del sistema desplegado"],\n'
         '        ["evaluacion_tb2.json", "Resultados de la evaluación en formato legible por máquina"],\n'
         '        ["postman/", "Colección de doce solicitudes con aserciones de latencia"],\n'
-        '        ["capturas/", "Veinte capturas: terminal, interfaz web y tablero Kanban"],')
+        '        ["salida_gitflow.txt", "Historial de ramas y fusiones (git log --graph)"],\n'
+        f'        ["capturas/", "{len(list((DOCS / "capturas").glob("*.png")))} capturas: terminal, interfaz web, Kanban y Git Flow"],')
 
     fuente = fuente.replace(
         'r = p.add_run("docker compose up -d --build\\n"\n'
@@ -528,6 +611,252 @@ def main():
     if viejo_concl2 not in fuente:
         raise SystemExit("No se encontró la conclusión sobre efectos diferidos")
     fuente = fuente.replace(viejo_concl2, nuevo_concl2, 1)
+
+    # ---- 7e. Correcciones de la revisión final del TB2 ----
+    # Cada sustitución corrige una inconsistencia detectada al contrastar el
+    # informe con el enunciado. Si el texto base cambia, se aborta en lugar
+    # de generar un informe con la corrección omitida en silencio.
+    def parchar(viejo, nuevo, que):
+        nonlocal fuente
+        if viejo not in fuente:
+            raise SystemExit(f"No se encontró el texto a corregir: {que}")
+        fuente = fuente.replace(viejo, nuevo, 1)
+
+    # Carátula: título del documento y sección.
+    parchar('cen("INFORME DE EVALUACIÓN DE DESEMPEÑO", 14, True, 12)',
+            'cen("INFORME DEL TRABAJO FINAL", 14, True, 12)', "título de la carátula")
+    parchar('cen("Sección: ……", 14, False, 12)',
+            f'cen("Sección: {SECCION}", 14, False, 12)', "sección de la carátula")
+
+    # 2 — el 27.06 % se calcula sobre las personas con trayectoria observable,
+    # no sobre el padrón completo (8,339,819 / 30,968,883 sería 26.93 %).
+    parchar(
+        '"El análisis de los datos confirma la magnitud del fenómeno. De las 30,968,883 personas "\n'
+        '        "registradas en el padrón nacional, 8,339,819 —el 27.06 %— no alcanzaron la tercera dosis "\n'
+        '        "dentro de la ventana de observación pese a haber iniciado su esquema.")',
+        '"El análisis de los datos confirma la magnitud del fenómeno. El padrón nacional registra "\n'
+        '        "30,968,883 personas; tras excluir 152,534 por censura a la derecha —su ventana de "\n'
+        '        "observación no alcanzaba para la tercera dosis—, quedan 30,816,349, de las cuales "\n'
+        '        "8,339,819 —el 27.06 %— no completaron la tercera dosis pese a haber iniciado su esquema.")',
+        "porcentaje de deserción de la sección 2")
+
+    # 2 — el modelo distingue Lima del resto del país, no departamentos.
+    parchar(
+        '"de vacunación antes de completar la tercera dosis, y en qué departamentos se "\n'
+        '                  "concentran, de modo que el Ministerio de Salud pueda focalizar las campañas de "\n'
+        '                  "seguimiento donde el abandono es más probable?")',
+        '"de vacunación antes de completar la tercera dosis, y si residen en Lima o en el resto "\n'
+        '                  "del país, de modo que el Ministerio de Salud pueda focalizar las campañas de "\n'
+        '                  "seguimiento donde el abandono es más probable?")',
+        "pregunta de impacto social")
+
+    # 3 — objetivos específicos propios del TB2.
+    parchar(
+        '"Documentar las evidencias de funcionamiento con datos de prueba y capturas de pantalla.",\n',
+        '"Documentar las evidencias de funcionamiento con datos de prueba y capturas de pantalla.",\n'
+        '        "Desarrollar una interfaz web SPA en React que permita consultar predicciones, "\n'
+        '        "visualizar el entrenamiento, simular poblaciones con parámetros definidos por el "\n'
+        '        "usuario y supervisar el clúster desde un panel de administración.",\n'
+        '        "Integrar el frontend con la API coordinadora bajo un único origen, aplicando "\n'
+        '        "políticas de seguridad: cabeceras HTTP, JWT también en el canal WebSocket y "\n'
+        '        "reducción de los puertos expuestos.",\n'
+        '        "Evaluar experimentalmente el sistema desplegado y responder con datos la pregunta "\n'
+        '        "de impacto social.",\n',
+        "objetivos específicos")
+
+    # 3 — coherente con la aclaración de la sección 7.
+    parchar('"milisegundos y actúe como coordinadora del clúster.",',
+            '"milisegundos y actúe como punto de coordinación del sistema y de sus métricas.",',
+            "objetivo de la API")
+
+    # 5 — introducción heredada que hablaba de la PC4.
+    parchar(
+        '"El enunciado establece que el informe de la PC4 debe contener el entregable anterior con "\n'
+        '        "sus correcciones. Esta sección resume los componentes desarrollados en la PC3, cuyas "',
+        '"El enunciado establece que el informe final debe contener los entregables anteriores con "\n'
+        '        "sus correcciones. Esta sección resume los componentes desarrollados en la PC3; las "\n'
+        '        "secciones 6 a 11 corresponden a la PC4, ya corregida. Las cifras de la PC3 "',
+        "introducción de la sección 5")
+
+    # 7 — la coordinación TCP la hace el proceso coordinador, no la API.
+    parchar(
+        '"La API cumple la doble función que describe el enunciado: expone el modelo entrenado como "\n'
+        '        "servicio web y actúa como coordinadora del clúster. Está escrita en Go sobre la "\n'
+        '        "biblioteca estándar, sin frameworks externos.")',
+        '"La API expone el modelo entrenado como servicio web y es el punto de coordinación del "\n'
+        '        "sistema: concentra la autenticación, la persistencia, la caché, la difusión en tiempo "\n'
+        '        "real y las métricas del clúster. La orquestación TCP del entrenamiento la ejecuta un "\n'
+        '        "proceso coordinador separado (sección 6), porque el entrenamiento es un trabajo por "\n'
+        '        "lotes y no debe competir por CPU con un servicio que ha de responder en menos de 100 "\n'
+        '        "ms; la API publica sus resultados mediante GET /api/entrenamiento. Está escrita en Go "\n'
+        '        "sobre la biblioteca estándar, sin frameworks externos.")',
+        "introducción de la sección 7")
+
+    # 7.1 — /ws exige JWT y existe /api/entrenamiento.
+    parchar('["GET", "/api/metricas", "Métricas de latencia, caché y modelo", "Sí"],\n'
+            '        ["GET", "/ws", "Canal WebSocket en tiempo real", "No"],',
+            '["GET", "/api/metricas", "Métricas de latencia, caché, CPU, nodos y logs", "Sí"],\n'
+            '        ["GET", "/api/entrenamiento", "Curva de pérdida, métricas y speedup", "Sí"],\n'
+            '        ["GET", "/ws", "Canal WebSocket en tiempo real", "Sí"],',
+            "tabla de endpoints")
+
+    # 7.5 — autenticación del canal.
+    parchar(
+        '"La especificación admite dos esquemas de URI: ws:// para conexiones sin cifrar, que es el "',
+        '"Desde el TB2 el canal exige el mismo JWT que los endpoints REST, presentado como "\n'
+        '        "subprotocolo en el handshake; el detalle se describe en la sección 13. "\n'
+        '        "La especificación admite dos esquemas de URI: ws:// para conexiones sin cifrar, que es el "',
+        "autenticación del WebSocket en 7.5")
+
+    # 8.2 — referencia a un entregable que ya es este.
+    parchar(
+        '"sobre esos registros ilustra el tipo de consulta que el panel administrativo del frontend "\n'
+        '        "consumirá en el siguiente entregable:")',
+        '"sobre esos registros ilustra el tipo de consulta que habilita el índice idx_geo_riesgo:")',
+        "texto de la sección 8.2")
+
+    # 9 — servicios reales del docker-compose del TB2.
+    parchar(
+        '["api", "construida localmente", "8090 → 8080", "Coordinadora REST/WebSocket"],\n'
+        '        ["mongodb", "mongo:7", "27017", "Almacenamiento persistente"],\n'
+        '        ["redis", "redis:7-alpine", "6380 → 6379", "Caché de predicciones"],\n'
+        '        ["coordinador", "construida localmente", "interno 9000", "Master del clúster (perfil)"],\n'
+        '        ["nodo1..3", "construida localmente", "interno", "Nodos de cómputo (perfil)"],',
+        '["web", "nginx (construida localmente)", "3100 → 80", "SPA y proxy inverso"],\n'
+        '        ["api", "construida localmente", "127.0.0.1:8090 → 8080", "Coordinadora REST/WebSocket"],\n'
+        '        ["mongodb", "mongo:7", "127.0.0.1:27017", "Almacenamiento persistente"],\n'
+        '        ["redis", "redis:7-alpine", "127.0.0.1:6380 → 6379", "Caché de predicciones"],\n'
+        '        ["coordinador", "construida localmente", "interno 9000", "Master del clúster (perfil)"],\n'
+        '        ["nodo1..4", "construida localmente", "interno", "Nodos de cómputo (perfil)"],',
+        "tabla de servicios de Docker Compose")
+    parchar(
+        '"exponer ese tráfico al anfitrión: solo la API publica puertos hacia el exterior.")',
+        '"exponer ese tráfico al anfitrión. El perfil declara el coordinador y cuatro nodos con la "\n'
+        '        "misma configuración de la ejecución reportada en la sección 6 (300 rondas, tasa de "\n'
+        '        "aprendizaje 2.0, tres hilos por nodo). Hacia la red solo se publica la interfaz web; la "\n'
+        '        "API, MongoDB y Redis escuchan únicamente en 127.0.0.1.")',
+        "texto de puertos de la sección 9")
+    parchar(
+        '"Figura 7. Servicios desplegados con Docker Compose y direcciones de la red interna.")',
+        '"Figura 7. Servicios base del despliegue (API, MongoDB y Redis) y direcciones de la red "\n'
+        '           "interna, capturados en la PC4; en el TB2 se añadió el servicio web.")',
+        "leyenda de la figura 7")
+
+    # 10 — la tabla resume el script de once pruebas; Postman tiene doce.
+    parchar(
+        '"depende de una herramienta gráfica y puede repetirse en una canalización automatizada.")',
+        '"depende de una herramienta gráfica y puede repetirse en una canalización automatizada. "\n'
+        '        "La tabla siguiente resume las once comprobaciones de ese script.")',
+        "introducción de la tabla de pruebas")
+    parchar(
+        '"Las solicitudes séptima y octava merecen una precisión metodológica. Están destinadas a "',
+        '"La prueba de caché (fila 7) merece una precisión metodológica. Está destinada a "',
+        "referencia a las pruebas de caché")
+
+    # 11 — Git Flow descrito tal como ocurrió, con su evidencia.
+    parchar(
+        '"El desarrollo sigue Git Flow. Las ramas de esta entrega se integraron a la rama principal "\n'
+        '        "mediante confirmaciones de fusión sin avance rápido, de modo que el grafo del historial "\n'
+        '        "conserva visible la estructura de ramas.")',
+        '"El desarrollo se organizó en ramas de funcionalidad feature/* integradas mediante "\n'
+        '        "confirmaciones de fusión sin avance rápido, de modo que el grafo del historial conserva "\n'
+        '        "visible la estructura de ramas (figura 10). En la PC3 las ramas se integraban en "\n'
+        '        "develop; durante la PC4 y el inicio del TB2 se fusionaron directamente en main y "\n'
+        '        "develop quedó rezagada. Al cierre del TB2 se restableció el flujo de Git Flow: develop "\n'
+        '        "se sincronizó con main, la rama feature/ajustes-finales-tb2 se creó desde develop y "\n'
+        '        "se integra en develop, que a su vez se fusiona en main como versión de entrega.")',
+        "descripción de Git Flow")
+    parchar(
+        '"Figura 9. Tablero Kanban al cierre del TB2: catorce tareas completadas.")',
+        '"Figura 9. Tablero Kanban al cierre del TB2: catorce tareas completadas.")\n'
+        '    doc.add_page_break()\n'
+        '    figura(doc, "23_gitflow.png",\n'
+        '           "Figura 10. Historial de versiones: ramas feature/* fusionadas sin avance rápido.")',
+        "figura del historial de Git")
+
+    # 12+ — las figuras de la interfaz se desplazan una posición por la de Git.
+    for n in range(16, 9, -1):
+        fuente = fuente.replace(f'"Figura {n}. ', f'"Figura {n + 1}. ')
+    # La figura 10 del historial se renumeró a 11 en el bucle; se restituye.
+    fuente = fuente.replace('"Figura 11. Historial de versiones', '"Figura 10. Historial de versiones')
+
+    # 16 — conclusión propia de la interfaz y la seguridad del TB2.
+    parchar(
+        '    parr(doc,\n'
+        '        "Servir la interfaz y la API bajo un mismo origen resolvió a la vez un problema de "',
+        '    parr(doc,\n'
+        '        "La interfaz cubre los módulos que pide el enunciado —acceso, predicción, resultados "\n'
+        '        "de entrenamiento y simulación, panel de administración con CPU, nodos, latencia y "\n'
+        '        "logs, e impacto social— y permite configurar la simulación con parámetros "\n'
+        '        "ingresados por el usuario, que la API evalúa en paralelo con una goroutine por "\n'
+        '        "perfil.")\n'
+        '    parr(doc,\n'
+        '        "Servir la interfaz y la API bajo un mismo origen resolvió a la vez un problema de "',
+        "conclusión de la interfaz")
+
+    # 17 — recomendación sobre el alcance geográfico del modelo.
+    parchar(
+        '"Incorporar pruebas automatizadas sobre los clientes de MongoDB y Redis. Ambos "',
+        '"Añadir variables por departamento o región natural al vector de características. El "\n'
+        '        "modelo actual solo distingue Lima del resto del país, lo que impide ordenar los "\n'
+        '        "departamentos por riesgo de deserción, que es la información que necesitaría una "\n'
+        '        "dirección regional de salud.",\n\n'
+        '        "Incorporar pruebas automatizadas sobre los clientes de MongoDB y Redis. Ambos "',
+        "recomendación geográfica")
+
+    # 19 — anexos: video, participación y Swagger tras el proxy.
+    parchar('["Documentación Swagger", "http://localhost:8090/swagger (con el stack desplegado)"],',
+            '["Documentación Swagger", "http://localhost:3100/swagger (a través de la interfaz)"],',
+            "enlace de Swagger en anexos")
+    parchar('["Video de presentación", "Pendiente (entregable TB2)"],',
+            f'["Video de presentación", "{VIDEO}"],\n'
+            '        ["Reporte de participación", "CC65-Participación-202620-TB2.docx (entregado junto al informe y versionado en el repositorio)"],',
+            "fila del video en anexos")
+
+    # 18 — bibliografía en orden alfabético (APA 7), con URL y las fuentes de la interfaz.
+    ini_b = fuente.index('    for b in [\n        "Fette, I.')
+    fin_b = fuente.index('    ]:\n        p = doc.add_paragraph(b)', ini_b)
+    referencias = [
+        "Donovan, A. A. A., & Kernighan, B. W. (2015). The Go programming language. "
+        "Addison-Wesley Professional.",
+        "Fette, I., & Melnikov, A. (2011). The WebSocket protocol (RFC 6455). Internet "
+        "Engineering Task Force. https://www.rfc-editor.org/rfc/rfc6455",
+        "Jones, M., Bradley, J., & Sakimura, N. (2015). JSON Web Token (JWT) (RFC 7519). Internet "
+        "Engineering Task Force. https://www.rfc-editor.org/rfc/rfc7519",
+        "Li, M., Andersen, D. G., Park, J. W., Smola, A. J., Ahmed, A., Josifovski, V., Long, J., "
+        "Shekita, E. J., & Su, B. Y. (2014). Scaling distributed machine learning with the "
+        "parameter server. En 11th USENIX Symposium on Operating Systems Design and "
+        "Implementation (OSDI 14) (pp. 583–598). USENIX Association. "
+        "https://www.usenix.org/conference/osdi14/technical-sessions/presentation/li_mu",
+        "Meta Platforms, Inc. (2024). React: The library for web and native user interfaces "
+        "(versión 18). https://react.dev/",
+        "Ministerio de Salud del Perú. (2025). Vacunación contra COVID-19 – Ministerio de Salud – "
+        "MINSA [Conjunto de datos]. Plataforma Nacional de Datos Abiertos. "
+        "https://www.datosabiertos.gob.pe/dataset/vacunación-contra-covid-19-ministerio-de-salud-minsa",
+        "MongoDB, Inc. (2024). MongoDB wire protocol. "
+        "https://www.mongodb.com/docs/manual/reference/mongodb-wire-protocol/",
+        "NGINX. (2024). WebSocket proxying. https://nginx.org/en/docs/http/websocket.html",
+        "OWASP Foundation. (2024). HTTP security response headers cheat sheet. "
+        "https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html",
+        "Redis Ltd. (2024). Redis serialization protocol specification. "
+        "https://redis.io/docs/latest/develop/reference/protocol-spec/",
+        "VoidZero Inc. (2024). Vite: Next generation frontend tooling. https://vite.dev/",
+    ]
+    fuente = (fuente[:ini_b] + "    for b in [\n"
+              + "".join(f"        {r!r},\n" for r in referencias)
+              + fuente[fin_b:])
+
+    # ---- 9. Orden del enunciado: resumen antes del índice, bibliografía antes de anexos ----
+    i_idx = fuente.index("    # ---------------- ÍNDICE ----------------")
+    i_res = fuente.index("    # ---------------- 1. RESUMEN ----------------")
+    i_pro = fuente.index("    # ---------------- 2. PROBLEMA ----------------")
+    fuente = (fuente[:i_idx] + fuente[i_res:i_pro] + fuente[i_idx:i_res] + fuente[i_pro:])
+
+    i_anx = fuente.index("    # ---------------- 14. ANEXOS ----------------")
+    i_bib = fuente.index("    # ---------------- 15. BIBLIOGRAFÍA ----------------")
+    i_fin = fuente.index("    doc.save(SALIDA)")
+    bloque_bib = fuente[i_bib:i_fin].rstrip("\n") + "\n    doc.add_page_break()\n\n"
+    fuente = fuente[:i_anx] + bloque_bib + fuente[i_anx:i_bib] + "\n" + fuente[i_fin:]
 
     # ---- 8. Ejecutar el generador transformado ----
     tmp = RAIZ / "scripts" / "_informe_tb2_generado.py"
