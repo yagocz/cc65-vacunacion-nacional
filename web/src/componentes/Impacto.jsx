@@ -1,5 +1,5 @@
 import {
-  Bar, BarChart, Cell, CartesianGrid, ResponsiveContainer,
+  Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer,
   Tooltip, XAxis, YAxis,
 } from 'recharts'
 
@@ -19,13 +19,16 @@ const POBLACION = {
 }
 
 // Distribución por dosis máxima alcanzada (docs/salida_etiquetado.txt).
+// La etiqueta lleva la palabra "dosis" para que Recharts la trate como
+// categoría y no como una escala numérica, que descuadraba las barras
+// respecto de sus marcas en el eje.
 const POR_DOSIS = [
-  { dosis: '1', personas: 1_870_917, desercion: true },
-  { dosis: '2', personas: 6_493_483, desercion: true },
-  { dosis: '3', personas: 14_046_903, desercion: false },
-  { dosis: '4', personas: 4_710_814, desercion: false },
-  { dosis: '5', personas: 3_535_252, desercion: false },
-  { dosis: '6+', personas: 311_514, desercion: false },
+  { dosis: '1 dosis', personas: 1_870_917, desercion: true },
+  { dosis: '2 dosis', personas: 6_493_483, desercion: true },
+  { dosis: '3 dosis', personas: 14_046_903, desercion: false },
+  { dosis: '4 dosis', personas: 4_710_814, desercion: false },
+  { dosis: '5 dosis', personas: 3_535_252, desercion: false },
+  { dosis: '6 o más', personas: 311_514, desercion: false },
 ]
 
 // Coeficientes aprendidos por la regresión logística. Un peso positivo
@@ -115,7 +118,10 @@ export default function Impacto() {
           <ResponsiveContainer width="100%" height={230}>
             <BarChart data={POR_DOSIS} margin={{ top: 4, right: 8, left: -6, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#2a3441" vertical={false} />
-              <XAxis dataKey="dosis" tick={EJE} axisLine={false} tickLine={false} />
+              <XAxis
+                dataKey="dosis" tick={{ ...EJE, fontSize: 10 }}
+                axisLine={false} tickLine={false} interval={0}
+              />
               <YAxis
                 tick={EJE} axisLine={false} tickLine={false}
                 tickFormatter={(v) => `${(v / 1e6).toFixed(0)}M`}
@@ -124,11 +130,16 @@ export default function Impacto() {
                 contentStyle={CAJA_TOOLTIP}
                 cursor={{ fill: 'rgba(74,158,255,0.07)' }}
                 formatter={(v) => [miles(v), 'personas']}
-                labelFormatter={(l) => `${l} dosis`}
+                labelFormatter={(l) => l}
               />
-              <Bar dataKey="personas" radius={[4, 4, 0, 0]}>
-                {POR_DOSIS.map((d) => (
-                  <Cell key={d.dosis} fill={d.desercion ? '#f0616d' : '#3fb97f'} />
+              {/* Una sola serie: el color de cada barra lo decide su Cell.
+                  Con dos series Recharts reserva una ranura por serie
+                  dentro de cada banda del eje y las barras quedan
+                  desplazadas respecto de su etiqueta. */}
+              <Bar dataKey="personas" radius={[4, 4, 0, 0]} maxBarSize={56}
+                   isAnimationActive={false}>
+                {POR_DOSIS.map((d, i) => (
+                  <Cell key={i} fill={d.desercion ? '#f0616d' : '#3fb97f'} />
                 ))}
               </Bar>
             </BarChart>
@@ -163,7 +174,7 @@ export default function Impacto() {
                 cursor={{ fill: 'rgba(74,158,255,0.07)' }}
                 formatter={(v) => [`+${v.toFixed(4)}`, 'peso']}
               />
-              <Bar dataKey="peso" fill="#4a9eff" radius={[0, 4, 4, 0]} />
+              <Bar dataKey="peso" fill="#4a9eff" radius={[0, 4, 4, 0]} isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
           <div className="nota-pie">

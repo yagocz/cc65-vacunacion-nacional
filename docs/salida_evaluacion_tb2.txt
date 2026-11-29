@@ -1,0 +1,84 @@
+========================================================================
+EVALUACIÓN EXPERIMENTAL DEL SISTEMA DESPLEGADO — TB2
+========================================================================
+  destino        : http://localhost:3100  (a través del proxy de la interfaz)
+  fecha          : 2026-11-29 13:09:26
+  requisito      : respuesta en menos de 100 ms
+========================================================================
+
+1. DISPONIBILIDAD DE LOS COMPONENTES
+------------------------------------------------------------------------
+  modelo       activo
+  mongodb      activo
+  redis        activo
+  versión      1.0.0-pc4
+
+2. INTERFAZ WEB
+------------------------------------------------------------------------
+  la SPA responde HTTP 200 en 26.99 ms
+
+3. CONTROL DE ACCESO
+------------------------------------------------------------------------
+  predicción sin token            HTTP 401  correcto
+  credenciales incorrectas        HTTP 401  correcto
+  credenciales válidas            HTTP 200  token JWT de 3 partes, rol administrador
+
+4. VALIDACIÓN DE ENTRADA
+------------------------------------------------------------------------
+  edad fuera de rango            HTTP 400  la edad debe estar entre 0 y 120 años
+  edad negativa                  HTTP 400  la edad debe estar entre 0 y 120 años
+
+5. LATENCIA DEL SERVICIO
+------------------------------------------------------------------------
+  solicitudes            : 200
+  media                  : 4.14 ms
+  mediana                : 2.87 ms
+  percentil 95           : 14.19 ms
+  percentil 99           : 26.24 ms
+  máximo                 : 27.00 ms
+  CUMPLE EL REQUISITO DE 100 ms: SI   (4x por debajo del umbral)
+
+6. COMPORTAMIENTO DE LA CACHÉ
+------------------------------------------------------------------------
+  primera consulta  desde_cache=False   2.82 ms   p=0.5545
+  segunda consulta  desde_cache=True    3.21 ms   p=0.5545
+  secuencia fallo seguido de acierto: SI
+
+7. PROCESAMIENTO CONCURRENTE POR LOTES
+------------------------------------------------------------------------
+  lote de   10 perfiles :     4.73 ms (0.473 ms por perfil)
+  lote de  100 perfiles :     6.71 ms (0.067 ms por perfil)
+  lote de 1000 perfiles :    23.11 ms (0.023 ms por perfil)
+  el coste por perfil baja 20.5x al agrupar las solicitudes,
+  porque el lote se reparte entre goroutines y amortiza el viaje de red
+
+8. RESPUESTA A LA PREGUNTA DE IMPACTO SOCIAL
+------------------------------------------------------------------------
+  ¿Qué personas tienen mayor probabilidad de abandonar su esquema
+  de vacunación, para dirigirles la búsqueda activa?
+
+  Menores de 18, fuera de Lima      71.8%  ############################
+  Menores de 18, en Lima            66.7%  ##########################
+  Adultos 30-50, fuera de Lima      42.9%  #################
+  Adultos 30-50, en Lima            37.2%  ##############
+  Mayores de 60, en Lima            39.0%  ###############
+
+  El grupo de mayor riesgo es: Menores de 18, fuera de Lima
+  con una probabilidad 1.9 veces la del grupo de menor riesgo
+  (Adultos 30-50, en Lima).
+
+  Conclusión operativa: la búsqueda activa rinde más si se dirige
+  primero a la población adolescente de departamentos distintos de
+  Lima, que es donde el modelo concentra el riesgo.
+
+9. ESTADO FINAL DEL SERVICIO
+------------------------------------------------------------------------
+  predicciones atendidas : 1,059
+  persistidas en MongoDB : 1,042
+  tasa de acierto caché  : 0.9%
+  clientes WebSocket     : 0
+  cumple SLA de 100 ms   : SI
+
+========================================================================
+EVALUACIÓN COMPLETADA
+========================================================================

@@ -16,6 +16,10 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    // La biblioteca de gráficos pesa algo más de 500 KB sin comprimir
+    // (unos 160 KB con gzip) y se sirve en su propio fragmento, de modo
+    // que el aviso por omisión de Vite no aporta información útil aquí.
+    chunkSizeWarningLimit: 600,
     rollupOptions: {
       output: {
         // Separar las librerías del código propio: el navegador puede

@@ -13,10 +13,16 @@ import zipfile
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
-SALIDA = RAIZ / "1ACC0065_PC4_U202412543.zip"
+import os as _os
+SALIDA = RAIZ / _os.environ.get("ZIP_NOMBRE", "1ACC0065_PC4_U202412543.zip")
 
 INCLUIR = [
     "README.md",
+    "web/package.json",
+    "web/package-lock.json",
+    "web/vite.config.js",
+    "web/index.html",
+    ".dockerignore",
     ".gitignore",
     "docker-compose.yml",
 ]
@@ -26,6 +32,7 @@ CARPETAS = [
     ("scripts", None),
     ("docs/capturas", {".png"}),
     ("docs/postman", None),
+    ("web/src", None),
 ]
 SUELTOS_DOCS = {".txt", ".json"}
 

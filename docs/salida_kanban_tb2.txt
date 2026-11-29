@@ -1,0 +1,29 @@
+========================================================================
+TABLERO KANBAN — CC65 Vacunacion Nacional (Caso 7)
+========================================================================
+  repositorio : github.com/yagocz/cc65-vacunacion-nacional
+  tablero     : github.com/users/yagocz/projects/1
+========================================================================
+
+  #    ESTADO   TAREA
+  --------------------------------------------------------------------
+  1    Done     Parte A: cargador concurrente del CSV del MINSA
+  2    Done     Etiquetado de desercion por trayectoria de UUID
+  3    Done     Parte B: protocolo TCP coordinador-nodos
+  4    Done     Parte B: nodo de computo del cluster
+  5    Done     Parte B: coordinador del cluster
+  6    Done     Benchmark de speedup y eficiencia
+  7    Done     Informe PC3
+  8    Done     Parte C: API REST/WebSocket coordinadora
+  9    Done     Persistencia: MongoDB y Redis
+  10   Done     Dockerizacion y docker-compose
+  11   Done     Parte D: frontend SPA
+  12   Done     Evaluacion experimental
+  13   Done     Integracion frontend-API y politicas de seguridad
+  14   Done     Informe final TB2 y reporte de participacion
+  15   Todo     Video de presentacion (6 min, los 3 integrantes)
+  --------------------------------------------------------------------
+  Done : 14
+  Todo : 1
+  TOTAL: 15 tareas
+========================================================================

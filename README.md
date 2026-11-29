@@ -129,6 +129,40 @@ la máquina. En 16 el speedup retrocede por sobre-suscripción.
 
 ## Cómo ejecutar
 
+### Despliegue completo (recomendado)
+
+Levanta los cuatro componentes de la arquitectura con un solo comando:
+
+```bash
+docker compose up --build -d
+```
+
+| Servicio | URL | Descripción |
+|---|---|---|
+| Interfaz SPA | http://localhost:3100 | React + nginx, punto de entrada |
+| API | http://localhost:8090/api/salud | REST + WebSocket |
+| Swagger | http://localhost:8090/swagger | Documentación OpenAPI |
+
+Credenciales de demostración: `admin` / `minsa2026` y `analista` / `vacunas2026`.
+
+La interfaz hace de proxy hacia la API, de modo que basta con abrir el
+puerto 3100: todas las llamadas viajan bajo el mismo origen.
+
+> Los puertos 3100, 8090 y 6380 se eligieron porque 3000, 8080 y 6379 suelen
+> estar ocupados por otros servicios de desarrollo.
+
+### Verificación
+
+```bash
+# Evaluación experimental completa (latencia, lotes, impacto social)
+python scripts/evaluacion_experimental.py http://localhost:3100
+
+# Colección de pruebas de la API
+python scripts/ejecutar_postman.py http://localhost:8090
+```
+
+### Procesamiento del dataset desde cero
+
 ```bash
 # 1. Descargar el dataset (9.91 GB)
 bash scripts/descargar.sh
@@ -157,15 +191,26 @@ go/
   coordinador/  Parte B — Parameter Server (master del clúster)
   nodo/         Parte B — nodo de cómputo del clúster
   benchmark/    medición de speedup y eficiencia
+  api/          Parte C — API REST/WebSocket coordinadora
+  almacen/      clientes de MongoDB (OP_MSG) y Redis (RESP) sobre stdlib
+web/            Parte D — interfaz SPA
+  src/componentes/  acceso, predicción, flujo en vivo, panel, impacto
+docker/         Dockerfiles y configuración de nginx
 scripts/
-  descargar.sh  descarga del dataset del MINSA
-  entrenar.sh   lanza el clúster completo
+  descargar.sh              descarga del dataset del MINSA
+  entrenar.sh               lanza el clúster completo
+  evaluacion_experimental.py  medición del sistema desplegado
+  ejecutar_postman.py       ejecuta la colección de pruebas
+  capturar_spa.py           capturas de la interfaz
 docs/           evidencias de ejecución y resultados
+  postman/      colección de pruebas de la API
+  capturas/     imágenes de evidencia
 ```
 
 ## Entregables
 
 - **PC3** (semana 11): caso, limpieza, modelo distribuido, paralelización,
   evidencias, GitHub y Kanban. ✅
-- **PC4** (semana 13): clúster de nodos, API REST/WebSocket, MongoDB/Redis.
-- **TB2** (semana 14): frontend SPA, integración y evaluación experimental.
+- **PC4** (semana 13): clúster de nodos, API REST/WebSocket, MongoDB/Redis. ✅
+- **TB2** (semana 14): frontend SPA, integración con políticas de seguridad y
+  evaluación experimental. ✅

@@ -109,7 +109,7 @@ export default function PanelAdmin({ metricas, conectado }) {
                 cursor={{ fill: 'rgba(74,158,255,0.07)' }}
                 formatter={(v) => [`${v.toFixed(3)} ms`, 'latencia']}
               />
-              <Bar dataKey="ms" fill="#4a9eff" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="ms" fill="#4a9eff" radius={[4, 4, 0, 0]} isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
           <div className="nota-pie">
@@ -131,7 +131,7 @@ export default function PanelAdmin({ metricas, conectado }) {
                 cursor={{ fill: 'rgba(74,158,255,0.07)' }}
                 formatter={(v) => [v.toFixed(4), 'valor']}
               />
-              <Bar dataKey="valor" radius={[4, 4, 0, 0]}>
+              <Bar dataKey="valor" radius={[4, 4, 0, 0]} isAnimationActive={false}>
                 {datosModelo.map((d) => (
                   <Cell
                     key={d.nombre}
