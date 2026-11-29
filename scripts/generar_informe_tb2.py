@@ -136,8 +136,8 @@ def bloque_tb2():
         "y los envía al endpoint de lote, que los evalúa en paralelo con una goroutine por "
         "perfil. El resultado responde la pregunta operativa de una campaña: cuál es la "
         "deserción media esperada, cuántas personas desertarían y cuántas deben priorizarse por "
-        "estar en riesgo alto. En la captura, dos mil perfiles se evaluaron en menos de cuatro "
-        "milisegundos.")
+        "estar en riesgo alto. En la captura, dos mil perfiles se evaluaron en 5.4 "
+        "milisegundos, 2.7 microsegundos por perfil.")
     figura(doc, "21_spa_entrenamiento.png",
            "Figura 12. Resultados del entrenamiento distribuido y simulación de una población "
            "configurada desde la interfaz.")
@@ -159,8 +159,8 @@ def bloque_tb2():
         "vez. Los logs solo se entregan al rol administrador: pueden revelar la actividad de "
         "otros usuarios, y el rol analista no los necesita.")
     figura(doc, "18_spa_panel.png",
-           "Figura 13. Panel de administración: latencia, caché, componentes del despliegue y "
-           "calidad del modelo.")
+           "Figura 13. Panel de administración capturado bajo carga (lotes sucesivos de 10,000 "
+           "perfiles): latencia, caché, CPU, memoria, nodos del clúster, componentes y logs.")
     doc.add_page_break()
 
     h(doc, "13. INTEGRACIÓN CON LA API Y POLÍTICAS DE SEGURIDAD", 1)
@@ -586,7 +586,7 @@ def main():
     # Figura 11 — la latencia que muestra la captura.
     fuente = fuente.replace(
         '"Redis en 0.26 milisegundos.")',
-        '"Redis en 0.31 milisegundos.")')
+        '"Redis en 0.44 milisegundos.")')
 
     # ---- 7d. Evitar que las conclusiones de la PC4 repitan lo ya dicho ----
     # Los párrafos nuevos del TB2 ya cubren la latencia y el diseño diferido;
@@ -738,8 +738,9 @@ def main():
         "texto de puertos de la sección 9")
     parchar(
         '"Figura 7. Servicios desplegados con Docker Compose y direcciones de la red interna.")',
-        '"Figura 7. Servicios base del despliegue (API, MongoDB y Redis) y direcciones de la red "\n'
-        '           "interna, capturados en la PC4; en el TB2 se añadió el servicio web.")',
+        '"Figura 7. Los cuatro servicios del despliegue en estado healthy, los servicios "\n'
+        '           "declarados (incluido el perfil de entrenamiento con cuatro nodos) y las direcciones "\n'
+        '           "de la red interna.")',
         "leyenda de la figura 7")
 
     # 10 — la tabla resume el script de once pruebas; Postman tiene doce.
