@@ -31,7 +31,7 @@ KANBAN = "https://github.com/users/yagocz/projects/1"
 # Enlace del video y sección del curso. Se pasan por variables de entorno
 # para regenerar el informe sin editar el script:
 #   VIDEO_URL=https://youtu.be/xxxx SECCION=CC6A python scripts/generar_informe_tb2.py
-VIDEO = os.environ.get("VIDEO_URL", "https://youtu.be/PENDIENTE")
+VIDEO = os.environ.get("VIDEO_URL", "https://youtu.be/9jR9oCrsEso")
 SECCION = os.environ.get("SECCION", "8646")
 
 EV = json.loads((DOCS / "evaluacion_tb2.json").read_text(encoding="utf-8"))
