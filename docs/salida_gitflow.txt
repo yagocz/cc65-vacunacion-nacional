@@ -1,5 +1,53 @@
-* 0c2885c 2026-11-29  (HEAD -> feature/ajustes-finales-tb2) TB2: panel con CPU, nodos y logs; vista de entrenamiento y s
-* 497c42b 2026-11-29  (origin/main, origin/HEAD, main, develop) Corrige cifras heredadas de la PC4 y anade el guion del 
+*   3a6d4b5 2026-11-30  (origin/main, origin/HEAD, main) Merge develop into main: guion extendido del video TB2
+|\
+| *   f3592df 2026-11-30  (origin/develop, develop) Merge feature/ajustes-finales-tb2 into develop: guion extendido
+| |\
+| | * 6b481ed 2026-11-30  (HEAD -> feature/ajustes-finales-tb2, origin/feature/ajustes-finales-tb2) Guion extendido del 
+| |/
+|/|
+* | ec0ab70 2026-11-29  Merge develop into main: enlace del video TB2
+|\|
+| *   740879a 2026-11-29  Merge feature/enlace-video-tb2 into develop
+| |\
+| | * b8553ac 2026-11-29  Registra el enlace del video de presentacion en el informe TB2
+| |/
+* | bef730a 2026-11-29  Merge develop into main: revision final TB2
+|\|
+| *   32c78dc 2026-11-29  Merge feature/revision-final-tb2 into develop
+| |\
+| | * ea0ada1 2026-11-29  (origin/feature/revision-final-tb2, feature/revision-final-tb2) Revision final TB2: corrige la
+| |/
+|/|
+* | 367d4bd 2026-11-29  Merge develop into main: capturas y correcciones de despliegue TB2
+|\|
+| * 118bca7 2026-11-29  Merge feature/ajustes-finales-tb2 into develop
+|/|
+| * c548e1d 2026-11-29  TB2: capturas regeneradas con el stack en Docker y correcciones de despliegue
+|/
+*   d37ff08 2026-11-29  Merge origin/main: se conserva el informe TB2 corregido (ya incluye los cambios de 653ad98)
+|\
+| * 653ad98 2026-11-29  Informe TB2 con las cifras corregidas
+* |   84841e2 2026-11-29  Merge develop into main: material del video TB2
+|\ \
+| * \   5f0a615 2026-11-29  Merge feature/ajustes-finales-tb2 into develop
+| |\ \
+| | * | 5a27902 2026-11-29  Video TB2: presentacion de 12 diapositivas y guion de 4:00 a 4:30 para los tres integrantes
+* | | | bdbcd80 2026-11-29  Merge develop into main: seccion del informe TB2
+|\| | |
+| * | | e6e2d9e 2026-11-29  Merge feature/ajustes-finales-tb2 into develop
+| |\| |
+| | * | e2695dd 2026-11-29  Informe TB2: seccion 8646 en la caratula
+* | | | 0db6be1 2026-11-29  Merge develop into main: entrega final TB2
+|\| | |
+| |_|/
+|/| |
+| * | cea1b1b 2026-11-29  Merge feature/ajustes-finales-tb2 into develop
+|/| |
+| |/
+| * 2e6151b 2026-11-29  Informe TB2: correcciones de la revision final y evidencia de Git Flow
+| * 71f8306 2026-11-29  TB2: panel con CPU, nodos y logs; vista de entrenamiento y simulacion; WebSocket con JWT
+|/
+* 497c42b 2026-11-29  Corrige cifras heredadas de la PC4 y anade el guion del video
 *   94c856b 2026-11-29  Merge branch 'feature/frontend-spa'
 |\
 | * 8659dcd 2026-11-29  (origin/feature/frontend-spa) TB2: evaluacion experimental, informe final y reporte de participa
@@ -34,12 +82,3 @@
 |\
 | * a73f6ec 2026-11-07  (origin/feature/informe-pc3) Informe PC3 con las cifras de la ejecucion real
 |/
-*   19874af 2026-11-07  (origin/develop) Merge feature/cluster-distribuido
-|\
-| * d233155 2026-11-07  (origin/feature/cluster-distribuido) Parte B: entrenamiento distribuido con Regresion Logistica
-|/
-*   b221ec3 2026-11-07  Merge feature/etiquetado-desercion
-|\
-| * ab1e2d2 2026-11-07  (origin/feature/etiquetado-desercion) Etiquetado de desercion: de 93.6M dosis a 30.8M personas
-|/
-* 05ec669 2026-11-07  (origin/feature/carga-concurrente) Parte A: cargador concurrente del Registro Nacional de Vacunaci
