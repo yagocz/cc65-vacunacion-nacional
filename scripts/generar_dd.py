@@ -353,7 +353,7 @@ def responsabilidad(doc):
             espacio_antes=8, espacio_despues=4)
     parrafo(doc,
         "El equipo trabajó con Git Flow y un tablero Kanban público. El historial "
-        "registra 47 commits en ramas de funcionalidad que se integran en develop y, "
+        "registra 56 commits en ramas de funcionalidad que se integran en develop y, "
         "desde allí, en main mediante merges sin avance rápido, de modo que la "
         "estructura de cada integración queda preservada y es posible reconstruir qué "
         "se hizo, cuándo y por quién. No es un formalismo: es la evidencia que "
